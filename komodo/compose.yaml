@@ -28,7 +28,15 @@ services:
       KOMODO_DATABASE_ADDRESS: mongo:27017
       KOMODO_DATABASE_USERNAME: ${KOMODO_DB_USERNAME}
       KOMODO_DATABASE_PASSWORD: ${KOMODO_DB_PASSWORD}
+      # Read from Docker secret files instead of plain env (komodo#74). Values live in
+      # 1Password (vault Agent: "Komodo JWT secret", "Komodo webhook secret") and are
+      # written to ${COMPOSE_KOMODO_SECRETS_DIR} on pi-01 (mode 600, not in git).
+      KOMODO_JWT_SECRET_FILE: /run/secrets/komodo_jwt_secret
+      KOMODO_WEBHOOK_SECRET_FILE: /run/secrets/komodo_webhook_secret
       TZ: ${TZ}
+    secrets:
+      - komodo_jwt_secret
+      - komodo_webhook_secret
     volumes:
       - ${COMPOSE_KOMODO_DATA_DIR}/backups:/backups
       - ${COMPOSE_KOMODO_DATA_DIR}/keys:/config/keys
@@ -50,3 +58,9 @@ services:
 networks:
   dnet:
     external: true
+
+secrets:
+  komodo_jwt_secret:
+    file: ${COMPOSE_KOMODO_SECRETS_DIR:?set COMPOSE_KOMODO_SECRETS_DIR}/jwt_secret
+  komodo_webhook_secret:
+    file: ${COMPOSE_KOMODO_SECRETS_DIR:?set COMPOSE_KOMODO_SECRETS_DIR}/webhook_secret
