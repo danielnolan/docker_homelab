@@ -9,8 +9,10 @@ services:
     networks:
       - dnet
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${KOMODO_DB_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${KOMODO_DB_PASSWORD}
+      # MONGO_INITDB_ROOT_USERNAME/PASSWORD only matter when mongo_data is empty (first
+      # start). The password now lives in a 600 file that the mongodb user can't read, so
+      # it is not passed here. To rebuild an empty DB, add both back temporarily with the
+      # values from 1Password "Komodo DB password".
       TZ: ${TZ}
     labels:
       - "komodo.skip"
@@ -27,14 +29,18 @@ services:
     environment:
       KOMODO_DATABASE_ADDRESS: mongo:27017
       KOMODO_DATABASE_USERNAME: ${KOMODO_DB_USERNAME}
-      KOMODO_DATABASE_PASSWORD: ${KOMODO_DB_PASSWORD}
       # Read from Docker secret files instead of plain env (komodo#74). Values live in
-      # 1Password (vault Agent: "Komodo JWT secret", "Komodo webhook secret") and are
-      # written to ${COMPOSE_KOMODO_SECRETS_DIR} on pi-01 (mode 600, not in git).
+      # 1Password (vault Agent: "Komodo JWT secret", "Komodo webhook secret",
+      # "Komodo DB password", "Komodo passkey") and are written to
+      # ${COMPOSE_KOMODO_SECRETS_DIR} on pi-01 (mode 600, not in git).
+      KOMODO_DATABASE_PASSWORD_FILE: /run/secrets/komodo_db_password
+      KOMODO_PASSKEY_FILE: /run/secrets/komodo_passkey
       KOMODO_JWT_SECRET_FILE: /run/secrets/komodo_jwt_secret
       KOMODO_WEBHOOK_SECRET_FILE: /run/secrets/komodo_webhook_secret
       TZ: ${TZ}
     secrets:
+      - komodo_db_password
+      - komodo_passkey
       - komodo_jwt_secret
       - komodo_webhook_secret
     volumes:
@@ -60,6 +66,10 @@ networks:
     external: true
 
 secrets:
+  komodo_db_password:
+    file: ${COMPOSE_KOMODO_SECRETS_DIR:?set COMPOSE_KOMODO_SECRETS_DIR}/db_password
+  komodo_passkey:
+    file: ${COMPOSE_KOMODO_SECRETS_DIR:?set COMPOSE_KOMODO_SECRETS_DIR}/passkey
   komodo_jwt_secret:
     file: ${COMPOSE_KOMODO_SECRETS_DIR:?set COMPOSE_KOMODO_SECRETS_DIR}/jwt_secret
   komodo_webhook_secret:
