@@ -1,0 +1,10 @@
+# Override for the fleet aggregator (pi-01's stack: compose.yaml + this file).
+# Its dashboard is the one people open, so it gets a login on top of the
+# admin-allow IP allowlist. go-sysmon has no auth of its own.
+# Env (set in Komodo): SYSMON_CREDENTIALS = htpasswd line, $ doubled
+# (1Password "sysmon login", synced by komodo-op-sync).
+services:
+  sysmon:
+    labels:
+      - "traefik.http.middlewares.sysmon-auth.basicauth.users=${SYSMON_CREDENTIALS:?set SYSMON_CREDENTIALS}"
+      - "traefik.http.routers.sysmon.middlewares=admin-allow@file,sysmon-auth"
