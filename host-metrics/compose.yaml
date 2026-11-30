@@ -3,7 +3,7 @@
 services:
   node-exporter:
     container_name: node-exporter
-    image: prom/node-exporter:v1.10.2
+    image: prom/node-exporter:latest
     command:
       - "--path.rootfs=/host"
       # Only on the dnet bridge gateway: reachable by vmagent, not from the LAN.
@@ -17,7 +17,7 @@ services:
 
   cadvisor:
     container_name: cadvisor
-    image: ghcr.io/google/cadvisor:v0.60.6
+    image: ghcr.io/google/cadvisor:latest
     command:
       - "--docker_only=true"
       - "--housekeeping_interval=30s"
