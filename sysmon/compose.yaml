@@ -13,12 +13,16 @@
 services:
   sysmon:
     container_name: sysmon
-    image: ghcr.io/jeremyhahn/go-sysmon:0.3.6-alpha
+    image: ghcr.io/jeremyhahn/go-sysmon:0.3.7-alpha
     command:
       - serve
       - --config=/etc/go-sysmon/${SYSMON_NODE:?set SYSMON_NODE}.yaml
-      - --addr=172.20.0.1:8081
       - --trusted-proxies=172.20.0.0/16
+    environment:
+      # The listen address goes here, not in --addr: the image's healthcheck
+      # (sysmon-server healthcheck, 0.3.7+) reads it from the environment too.
+      # Traefik ignores a container that isn't healthy.
+      SYSMON_SERVER_ADDR: 172.20.0.1:8081
     # It has to see the host: the process table, the real NICs, sysfs/cgroups.
     # Not privileged and no docker.sock, so it shows no SMART detail and no
     # image inventory. Per-container stats still come from cgroups.
@@ -35,14 +39,6 @@ services:
       - /etc/os-release:/etc/os-release:ro
     mem_limit: 256m
     restart: always
-    # The image's own check probes 127.0.0.1:8080. Traefik ignores a container
-    # that isn't healthy, so the check must follow --addr.
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://172.20.0.1:8081/readyz"]
-      interval: 30s
-      timeout: 5s
-      start_period: 10s
-      retries: 3
     logging:
       driver: json-file
       options:
