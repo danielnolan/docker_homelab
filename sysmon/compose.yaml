@@ -33,6 +33,14 @@ services:
       - /etc/os-release:/etc/os-release:ro
     mem_limit: 256m
     restart: always
+    # The image's own check probes 127.0.0.1:8080. Traefik ignores a container
+    # that isn't healthy, so the check must follow --addr.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://172.20.0.1:8081/readyz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
     logging:
       driver: json-file
       options:
