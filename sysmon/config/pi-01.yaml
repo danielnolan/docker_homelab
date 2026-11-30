@@ -1,0 +1,15 @@
+# pi-01: the fleet aggregator. Open https://sysmon.servers.hummingbirdholler.house
+# Keys are decoded strictly: a typo is a startup error, not a silent default.
+# Edits are picked up live (server.watch); the listen address needs a restart.
+server:
+  watch: true
+fleet:
+  local_name: pi-01
+  # Each peer's name must equal that node's own fleet.local_name.
+  peers:
+    - name: ms-01
+      url: https://sysmon-ms-01.servers.hummingbirdholler.house
+    - name: nas
+      url: https://sysmon.default.hummingbirdholler.house
+  tls:
+    require_tls: true   # no plaintext peers

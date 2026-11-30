@@ -1,0 +1,50 @@
+# go-sysmon (github.com/jeremyhahn/go-sysmon): live per-host dashboard with a
+# fleet view. Every server runs a node. pi-01's node is also the fleet
+# aggregator: it polls the other nodes through their Traefik routes and is the
+# one to open (config/pi-01.yaml lists the peers). The NAS node lives in the
+# truenas_homelab repo. One Komodo stack per server, project "sysmon".
+# Env (set in Komodo): SYSMON_NODE (picks config/<node>.yaml), SYSMON_HOST.
+#
+# NO AUTHENTICATION of its own, and it shows full process command lines. So it
+# listens only on the dnet gateway (reachable by Traefik, not from the LAN) and
+# Traefik applies the admin-allow IP allowlist. Never bind it to a LAN address.
+services:
+  sysmon:
+    container_name: sysmon
+    image: ghcr.io/jeremyhahn/go-sysmon:0.3.6-alpha
+    command:
+      - serve
+      - --config=/etc/go-sysmon/${SYSMON_NODE:?set SYSMON_NODE}.yaml
+      - --addr=172.20.0.1:8081
+      - --trusted-proxies=172.20.0.0/16
+    # It has to see the host: the process table, the real NICs, sysfs/cgroups.
+    # Not privileged and no docker.sock, so it shows no SMART detail and no
+    # image inventory. Per-container stats still come from cgroups.
+    network_mode: host
+    pid: host
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      # A directory, not a single file, so git pulls are seen (server.watch).
+      - ./config:/etc/go-sysmon:ro
+      - /sys:/sys:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+      - /etc/os-release:/etc/os-release:ro
+    mem_limit: 256m
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sysmon.entrypoints=websecure"
+      - "traefik.http.routers.sysmon.tls=true"
+      - "traefik.http.routers.sysmon.rule=Host(`${SYSMON_HOST:?set SYSMON_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      # It includes pi-01, which is how the aggregator reaches the other nodes.
+      - "traefik.http.routers.sysmon.middlewares=admin-allow@file"
+      # Host networking: point Traefik at the dnet gateway, where it listens.
+      - "traefik.http.services.sysmon.loadbalancer.server.url=http://172.20.0.1:8081"

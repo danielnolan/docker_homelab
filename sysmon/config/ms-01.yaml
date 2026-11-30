@@ -1,0 +1,5 @@
+# ms-01: a plain node, polled by the aggregator on pi-01.
+server:
+  watch: true
+fleet:
+  local_name: ms-01
