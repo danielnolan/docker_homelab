@@ -21,3 +21,16 @@ services:
       - "traefik.http.routers.homeassistant.tls=true"
       - "traefik.http.services.homeassistant.loadbalancer.server.url=${HA_INTERNAL_URL}"
 
+  # Second opinion on wake words for HA's "Next-generation voice" (Labs).
+  # Unencrypted and unauthenticated, so localhost only; HA uses host networking
+  # and connects to 127.0.0.1:10900.
+  voice-support:
+    container_name: voice-support
+    image: ghcr.io/ohf-voice/app-voice-support-standalone:latest
+    ports:
+      - "127.0.0.1:10900:10900"
+    volumes:
+      - ${USERDIR:-$HOME}/docker/voice-support:/data
+    environment:
+      - TZ=${TZ}
+    restart: unless-stopped
