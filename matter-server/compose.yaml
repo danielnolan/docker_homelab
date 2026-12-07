@@ -1,0 +1,20 @@
+services:
+  # matter.js server (successor to python-matter-server, same WebSocket API).
+  # Thread devices are reached through the ESP Thread Border Router on the servers
+  # VLAN (thread-br.servers, 192.168.10.104). Needs IPv6 + link-local multicast on
+  # the host interface, so host networking; the host must accept RA route info
+  # (/etc/sysctl.d/60-thread-route.conf: accept_ra_rt_info_max_plen = 64).
+  matter-server:
+    container_name: matter-server
+    image: ghcr.io/matter-js/matterjs-server:stable
+    restart: unless-stopped
+    read_only: true
+    network_mode: host
+    environment:
+      # WebSocket API + dashboard: HA only (same host), so localhost only.
+      - LISTEN_ADDRESS=127.0.0.1
+      - PRIMARY_INTERFACE=enp87s0
+      - TZ=${TZ}
+    volumes:
+      # Runs unprivileged as 1000:1000 (daniel), so the data dir must be owned by it.
+      - ${USERDIR:-$HOME}/docker/matter-server:/data
