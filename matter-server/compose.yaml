@@ -15,11 +15,12 @@ services:
       - LISTEN_ADDRESS=127.0.0.1
       - PRIMARY_INTERFACE=enp87s0
       # BLE commissioning straight from HA (no phone needed on the servers VLAN), via
-      # BlueZ over D-Bus so the container stays unprivileged. hci1 = the MS-01's
-      # built-in MediaTek adapter, which HA's bluetooth integration ignores; HA uses
-      # the CSR dongle (hci0), so the two don't compete for one radio.
+      # BlueZ over D-Bus so the container stays unprivileged. hci0 = the CSR8510 dongle,
+      # shared with HA's bluetooth integration through BlueZ. The MS-01's built-in
+      # MediaTek adapter (hci1) found devices but every LE connection failed
+      # (le-connection-abort-by-local), 2026-12-07.
       - NOBLE_BINDINGS=dbus
-      - BLUETOOTH_ADAPTER=1
+      - BLUETOOTH_ADAPTER=0
       - TZ=${TZ}
     volumes:
       # Runs unprivileged as 1000:1000 (daniel), so the data dir must be owned by it.
