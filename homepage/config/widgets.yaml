@@ -1,13 +1,6 @@
 - greeting:
     text_size: xl
     text: Hummingbird Holler
-- resources:
-    label: pi-01
-    expanded: true
-    cpu: true
-    memory: true
-    cputemp: true
-    uptime: true
 - search:
     provider: duckduckgo
     target: _blank

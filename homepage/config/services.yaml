@@ -2,6 +2,128 @@
 # pi-01-only stacks carry homepage.* labels instead. MS-01 services and the shared
 # traefik/backrest stacks are listed here (server + container gives status/stats)
 # so adding them didn't need a container recreate.
+- Servers:
+    - MS-01:
+        icon: mdi-server
+        href: https://komodo.servers.hummingbirdholler.house/servers/6934ebc82a0450cc8aec7d62
+        description: Home automation · 192.168.10.2
+        widget:
+          type: prometheusmetric
+          url: http://victoriametrics:8428
+          username: vmetrics
+          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          refreshInterval: 30000
+          metrics:
+            - label: CPU
+              query: >-
+                100 * (1 - avg(rate(node_cpu_seconds_total{instance="ms-01",mode="idle"}[5m])))
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: Memory
+              query: >-
+                100 * (1 - node_memory_MemAvailable_bytes{instance="ms-01"} / node_memory_MemTotal_bytes{instance="ms-01"})
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: CPU temp
+              query: >-
+                node_hwmon_temp_celsius{instance="ms-01",chip="platform_coretemp_0",sensor="temp1"} * 9/5 + 32
+              format:
+                type: number
+                suffix: "°F"
+                options:
+                  maximumFractionDigits: 0
+            - label: Disk
+              query: >-
+                100 * (1 - node_filesystem_avail_bytes{instance="ms-01",mountpoint="/"} / node_filesystem_size_bytes{instance="ms-01",mountpoint="/"})
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+    - pi-01:
+        icon: mdi-raspberry-pi
+        href: https://komodo.servers.hummingbirdholler.house/servers/6b0875a6451bf2190cfacdd2
+        description: Komodo, monitoring · 192.168.10.3
+        widget:
+          type: prometheusmetric
+          url: http://victoriametrics:8428
+          username: vmetrics
+          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          refreshInterval: 30000
+          metrics:
+            - label: CPU
+              query: >-
+                100 * (1 - avg(rate(node_cpu_seconds_total{instance="pi-01",mode="idle"}[5m])))
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: Memory
+              query: >-
+                100 * (1 - node_memory_MemAvailable_bytes{instance="pi-01"} / node_memory_MemTotal_bytes{instance="pi-01"})
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: CPU temp
+              query: >-
+                node_thermal_zone_temp{instance="pi-01"} * 9/5 + 32
+              format:
+                type: number
+                suffix: "°F"
+                options:
+                  maximumFractionDigits: 0
+            - label: Disk
+              query: >-
+                100 * (1 - node_filesystem_avail_bytes{instance="pi-01",mountpoint="/"} / node_filesystem_size_bytes{instance="pi-01",mountpoint="/"})
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+    - NAS:
+        icon: truenas.png
+        href: https://truenas.default.hummingbirdholler.house
+        description: TrueNAS · 192.168.0.110
+        widget:
+          type: prometheusmetric
+          url: http://victoriametrics:8428
+          username: vmetrics
+          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          refreshInterval: 30000
+          metrics:
+            - label: CPU
+              query: >-
+                100 * (1 - avg(rate(node_cpu_seconds_total{instance="nas",mode="idle"}[5m])))
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: Memory
+              query: >-
+                100 * (node_memory_MemTotal_bytes{instance="nas"} - node_memory_MemAvailable_bytes{instance="nas"} - node_zfs_arc_size{instance="nas"}) / node_memory_MemTotal_bytes{instance="nas"}
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: Pool p1
+              query: >-
+                100 * sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"}) / (sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"}) + scalar(node_filesystem_avail_bytes{instance="nas",mountpoint="/mnt/p1"}))
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
+            - label: Disk temp
+              query: >-
+                max(smartctl_device_temperature{instance="nas",temperature_type="current"}) * 9/5 + 32
+              format:
+                type: number
+                suffix: "°F"
+                options:
+                  maximumFractionDigits: 0
+
 - Home Automation:
     - Home Assistant:
         icon: home-assistant.png
@@ -9,6 +131,41 @@
         description: Automations and dashboards
         server: ms-01
         container: homeassistant
+        widget:
+          type: prometheusmetric
+          url: http://victoriametrics:8428
+          username: vmetrics
+          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          refreshInterval: 30000
+          metrics:
+            - label: Triggers 24h
+              query: >-
+                sum(increase(homeassistant_automation_triggered_count_total[24h]))
+              format:
+                type: number
+                options:
+                  maximumFractionDigits: 0
+            - label: Lights on
+              query: >-
+                count(homeassistant_light_brightness_percent > 0) or vector(0)
+              format:
+                type: number
+                options:
+                  maximumFractionDigits: 0
+            - label: Doors unlocked
+              query: >-
+                count(homeassistant_lock_state{entity=~"lock\\..*door_lock"} == 0) or vector(0)
+              format:
+                type: number
+                options:
+                  maximumFractionDigits: 0
+            - label: Updates
+              query: >-
+                sum(homeassistant_update_state)
+              format:
+                type: number
+                options:
+                  maximumFractionDigits: 0
     - Z-Wave JS UI:
         icon: z-wave-js-ui.png
         href: https://zwave-js.servers.hummingbirdholler.house
@@ -75,10 +232,6 @@
         container: backrest
 
 - NAS:
-    - TrueNAS:
-        icon: truenas.png
-        href: https://192.168.0.110:8443
-        description: Storage
     - Immich:
         icon: immich.png
         href: https://immich.default.hummingbirdholler.house

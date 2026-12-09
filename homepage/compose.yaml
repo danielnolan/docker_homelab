@@ -12,6 +12,8 @@ services:
       - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_HOST}
       - HOMEPAGE_VAR_KOMODO_KEY=${HOMEPAGE_KOMODO_KEY}
       - HOMEPAGE_VAR_KOMODO_SECRET=${HOMEPAGE_KOMODO_SECRET}
+      # VictoriaMetrics basic auth (same box), for the prometheusmetric widgets.
+      - HOMEPAGE_VAR_VM_PASSWORD=${VM_PASSWORD}
       - TZ=${TZ}
     restart: always
     depends_on:

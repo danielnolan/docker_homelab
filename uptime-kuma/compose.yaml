@@ -22,6 +22,9 @@ services:
       - "homepage.icon=uptime-kuma.png"
       - "homepage.href=https://${KUMA_HOST}"
       - "homepage.description=Uptime checks"
+      - "homepage.widget.type=uptimekuma"
+      - "homepage.widget.url=http://uptime-kuma:3001"
+      - "homepage.widget.slug=homelab"
 
 networks:
   dnet:

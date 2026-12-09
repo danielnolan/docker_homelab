@@ -10,10 +10,14 @@ cardBlur: md
 target: _blank
 # Four columns: each group is a column; services stack inside it.
 layout:
+  Servers:
+    icon: mdi-server-network
+    style: row
+    columns: 3
   Home Automation:
     icon: mdi-home-automation
   Infrastructure:
-    icon: mdi-server-network
+    icon: mdi-lan
   Monitoring:
     icon: mdi-chart-line
   NAS:
