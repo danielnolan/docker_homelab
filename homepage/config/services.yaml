@@ -33,6 +33,10 @@
         container: mosquitto
 
 - Infrastructure:
+    - Firewalla:
+        icon: firewalla.png
+        href: https://dn-kvggxk.firewalla.net
+        description: Router, firewall, DNS
     - Komodo:
         icon: komodo.png
         href: https://komodo.servers.hummingbirdholler.house
@@ -79,17 +83,14 @@
         icon: immich.png
         href: https://immich.default.hummingbirdholler.house
         description: Photos
+        siteMonitor: https://immich.default.hummingbirdholler.house/api/server/ping
     - Radicale:
         icon: radicale.png
         href: https://dav.default.hummingbirdholler.house
         description: Family calendar
+        siteMonitor: https://dav.default.hummingbirdholler.house/.web/
     - Backrest (NAS):
         icon: backrest.png
         href: https://backrest.default.hummingbirdholler.house
         description: NAS backups
-
-- Network:
-    - Firewalla:
-        icon: firewalla.png
-        href: https://dn-kvggxk.firewalla.net
-        description: Router, firewall, DNS
+        siteMonitor: https://backrest.default.hummingbirdholler.house/

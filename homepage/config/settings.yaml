@@ -1,23 +1,20 @@
 title: Hummingbird Holler
+description: Homelab
 theme: dark
-color: slate
-headerStyle: clean
+color: stone
+headerStyle: boxed
 statusStyle: dot
 hideVersion: true
-# Groups appear in this order; discovered (Docker label) services join them by name.
+useEqualHeights: true
+cardBlur: md
+target: _blank
+# Four columns: each group is a column; services stack inside it.
 layout:
   Home Automation:
-    style: row
-    columns: 4
+    icon: mdi-home-automation
   Infrastructure:
-    style: row
-    columns: 4
+    icon: mdi-server-network
   Monitoring:
-    style: row
-    columns: 4
+    icon: mdi-chart-line
   NAS:
-    style: row
-    columns: 4
-  Network:
-    style: row
-    columns: 4
+    icon: mdi-nas

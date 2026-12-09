@@ -1,0 +1,13 @@
+/* Soft gradient instead of a flat slate fill. */
+body, #page_wrapper {
+  background:
+    radial-gradient(1200px 700px at 10% -10%, rgba(214, 153, 62, 0.30), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(104, 157, 106, 0.24), transparent 60%),
+    radial-gradient(1000px 800px at 50% 120%, rgba(69, 133, 136, 0.30), transparent 60%),
+    #1c1917 !important;
+  background-attachment: fixed !important;
+}
+/* Group headings: a bit smaller and quieter. */
+.services-group h2 { letter-spacing: 0.02em; opacity: 0.85; }
+/* Cards: subtle border so they read against the gradient. */
+.service-card { border: 1px solid rgba(255, 255, 255, 0.06); }
