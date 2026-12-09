@@ -194,6 +194,17 @@
         icon: firewalla.png
         href: https://dn-kvggxk.firewalla.net
         description: Router, firewall, DNS
+    - Omada:
+        icon: omada.png
+        href: https://omada.default.hummingbirdholler.house:8043
+        description: Switches and Wi-Fi
+        widget:
+          type: omada
+          url: https://omada.default.hummingbirdholler.house:8043
+          username: homepage
+          password: "{{HOMEPAGE_VAR_OMADA_PASSWORD}}"
+          site: Hummingbird Holler
+          fields: ["connectedAp", "connectedSwitches", "activeUser", "alerts"]
     - Komodo:
         icon: komodo.png
         href: https://komodo.servers.hummingbirdholler.house

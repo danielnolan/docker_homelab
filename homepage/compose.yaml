@@ -14,6 +14,8 @@ services:
       - HOMEPAGE_VAR_KOMODO_SECRET=${HOMEPAGE_KOMODO_SECRET}
       # VictoriaMetrics basic auth (same box), for the prometheusmetric widgets.
       - HOMEPAGE_VAR_VM_PASSWORD=${VM_PASSWORD}
+      # Omada controller local Viewer account 'homepage'.
+      - HOMEPAGE_VAR_OMADA_PASSWORD=${HOMEPAGE_OMADA_PASSWORD}
       - TZ=${TZ}
     restart: always
     depends_on:
