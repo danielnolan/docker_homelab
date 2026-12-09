@@ -26,6 +26,9 @@ services:
     env_file: ./compose.env
     networks:
       - dnet
+      # Shared only with cloudflared, so the tunnel reaches Core's /listener and
+      # nothing else on dnet (Mongo, Grafana, VictoriaMetrics, ...).
+      - komodo-webhook
     environment:
       KOMODO_DATABASE_ADDRESS: mongo:27017
       KOMODO_DATABASE_USERNAME: ${KOMODO_DB_USERNAME}
@@ -64,6 +67,8 @@ services:
 networks:
   dnet:
     external: true
+  komodo-webhook:
+    name: komodo-webhook
 
 secrets:
   komodo_db_password:
