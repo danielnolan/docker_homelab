@@ -1,0 +1,54 @@
+services:
+  homepage:
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:latest
+    # Config lives in git (./config) and is mounted read-only; logs go to stdout.
+    volumes:
+      - ./config:/app/config:ro
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - LOG_TARGETS=stdout
+      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_HOST}
+      - HOMEPAGE_VAR_KOMODO_KEY=${HOMEPAGE_KOMODO_KEY}
+      - HOMEPAGE_VAR_KOMODO_SECRET=${HOMEPAGE_KOMODO_SECRET}
+      - TZ=${TZ}
+    restart: always
+    depends_on:
+      - socket-proxy
+    networks:
+      - dnet
+      - homepage-docker
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.homepage.entrypoints=websecure"
+      - "traefik.http.routers.homepage.tls=true"
+      - "traefik.http.routers.homepage.rule=Host(`${HOMEPAGE_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      - "traefik.http.routers.homepage.middlewares=admin-allow@file"
+      - "traefik.http.services.homepage.loadbalancer.server.port=3000"
+      - "traefik.docker.network=dnet"
+
+  # Read-only Docker API for Homepage: container list/inspect/stats only.
+  socket-proxy:
+    container_name: homepage-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - POST=0
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - homepage-docker
+
+networks:
+  dnet:
+    external: true
+  # Internal: only Homepage can reach the socket proxy.
+  homepage-docker:
+    internal: true

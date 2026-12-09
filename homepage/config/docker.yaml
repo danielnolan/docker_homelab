@@ -1,0 +1,5 @@
+# Docker hosts Homepage reads container status and homepage.* labels from.
+pi-01:
+  host: homepage-socket-proxy
+  port: 2375
+# ms-01: added with the MS-01 socket proxy (step 2).

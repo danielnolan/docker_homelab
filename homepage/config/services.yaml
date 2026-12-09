@@ -1,0 +1,38 @@
+# Static entries for things Homepage can't discover from Docker labels.
+# Services running on pi-01 / MS-01 carry homepage.* labels in their compose files instead.
+- Infrastructure:
+    - Komodo:
+        icon: komodo.png
+        href: https://komodo.servers.hummingbirdholler.house
+        description: Stacks and deploys
+        server: pi-01
+        container: komodo-core-1
+        widget:
+          type: komodo
+          url: http://komodo-core-1:9120
+          key: "{{HOMEPAGE_VAR_KOMODO_KEY}}"
+          secret: "{{HOMEPAGE_VAR_KOMODO_SECRET}}"
+
+- NAS:
+    - TrueNAS:
+        icon: truenas.png
+        href: https://192.168.0.110:8443
+        description: Storage
+    - Immich:
+        icon: immich.png
+        href: https://immich.default.hummingbirdholler.house
+        description: Photos
+    - Radicale:
+        icon: radicale.png
+        href: https://dav.default.hummingbirdholler.house
+        description: Family calendar
+    - Backrest (NAS):
+        icon: backrest.png
+        href: https://backrest.default.hummingbirdholler.house
+        description: NAS backups
+
+- Network:
+    - Firewalla:
+        icon: firewalla.png
+        href: https://my.firewalla.com
+        description: Router, firewall, DNS

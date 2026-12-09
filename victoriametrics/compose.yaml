@@ -23,6 +23,11 @@ services:
       # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
       - "traefik.http.routers.victoriametrics.middlewares=metrics-writers@file"
       - "traefik.http.services.victoriametrics.loadbalancer.server.port=8428"
+      - "homepage.group=Monitoring"
+      - "homepage.name=VictoriaMetrics"
+      - "homepage.icon=victoriametrics.png"
+      - "homepage.href=https://${VICTORIA_HOST}"
+      - "homepage.description=Metrics store"
 
 networks:
   dnet:

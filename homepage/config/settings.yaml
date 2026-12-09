@@ -1,0 +1,23 @@
+title: Hummingbird Holler
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+# Groups appear in this order; discovered (Docker label) services join them by name.
+layout:
+  Home Automation:
+    style: row
+    columns: 4
+  Infrastructure:
+    style: row
+    columns: 4
+  Monitoring:
+    style: row
+    columns: 4
+  NAS:
+    style: row
+    columns: 4
+  Network:
+    style: row
+    columns: 4
