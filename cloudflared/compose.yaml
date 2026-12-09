@@ -6,10 +6,14 @@ services:
     command: tunnel run
     networks:
       - dnet
+      - komodo-webhook
     environment:
       - TUNNEL_TOKEN=${TUNNEL_TOKEN}
       - TZ=${TZ}
 
 networks:
   dnet:
+    external: true
+  # Created by the komodo stack; shared only with Komodo Core.
+  komodo-webhook:
     external: true
