@@ -1,0 +1,44 @@
+# Read-only Docker API for the Homepage dashboard on pi-01.
+# nginx is the only thing reachable from the network: it accepts pi-01 only and
+# passes just the two calls Homepage makes (list containers, container stats).
+# Inspect (which shows env vars, including secrets) is refused.
+services:
+  socket-proxy:
+    container_name: homepage-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - POST=0
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - homepage-docker
+
+  gate:
+    container_name: homepage-docker-gate
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+    read_only: true
+    ports:
+      - "${GATE_BIND}:2375:2375"
+    depends_on:
+      - socket-proxy
+    restart: always
+    networks:
+      - homepage-docker
+      - gate
+
+networks:
+  # Internal: the socket proxy has no route out and only nginx can reach it.
+  homepage-docker:
+    internal: true
+  gate:

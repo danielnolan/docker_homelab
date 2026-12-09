@@ -2,4 +2,8 @@
 pi-01:
   host: homepage-socket-proxy
   port: 2375
-# ms-01: added with the MS-01 socket proxy (step 2).
+# MS-01: nginx gate (stack homepage-docker-proxy) in front of a read-only socket proxy;
+# accepts pi-01 only, list + stats only.
+ms-01:
+  host: 192.168.10.2
+  port: 2375

@@ -1,5 +1,37 @@
 # Static entries for things Homepage can't discover from Docker labels.
-# Services running on pi-01 / MS-01 carry homepage.* labels in their compose files instead.
+# pi-01-only stacks carry homepage.* labels instead. MS-01 services and the shared
+# traefik/backrest stacks are listed here (server + container gives status/stats)
+# so adding them didn't need a container recreate.
+- Home Automation:
+    - Home Assistant:
+        icon: home-assistant.png
+        href: https://homeassistant.servers.hummingbirdholler.house
+        description: Automations and dashboards
+        server: ms-01
+        container: homeassistant
+    - Z-Wave JS UI:
+        icon: z-wave-js-ui.png
+        href: https://zwave-js.servers.hummingbirdholler.house
+        description: Z-Wave network
+        server: ms-01
+        container: zwave-js
+    - Music Assistant:
+        icon: music-assistant.png
+        href: https://music-assistant.servers.hummingbirdholler.house
+        description: Speakers and streaming
+        server: ms-01
+        container: music-assistant-server
+    - Matter Server:
+        icon: matter.png
+        description: Matter / Thread (HA only)
+        server: ms-01
+        container: matter-server
+    - Mosquitto:
+        icon: mosquitto.png
+        description: MQTT broker (localhost only)
+        server: ms-01
+        container: mosquitto
+
 - Infrastructure:
     - Komodo:
         icon: komodo.png
@@ -12,6 +44,31 @@
           url: http://komodo-core-1:9120
           key: "{{HOMEPAGE_VAR_KOMODO_KEY}}"
           secret: "{{HOMEPAGE_VAR_KOMODO_SECRET}}"
+
+    - Traefik (MS-01):
+        icon: traefik.png
+        href: https://traefik.servers.hummingbirdholler.house
+        description: Reverse proxy
+        server: ms-01
+        container: traefik
+    - Traefik (pi-01):
+        icon: traefik.png
+        href: https://traefik-pi-01.servers.hummingbirdholler.house
+        description: Reverse proxy
+        server: pi-01
+        container: traefik
+    - Backrest (MS-01):
+        icon: backrest.png
+        href: https://backrest.servers.hummingbirdholler.house
+        description: MS-01 backups
+        server: ms-01
+        container: backrest
+    - Backrest (pi-01):
+        icon: backrest.png
+        href: https://backrest-pi-01.servers.hummingbirdholler.house
+        description: pi-01 backups
+        server: pi-01
+        container: backrest
 
 - NAS:
     - TrueNAS:
