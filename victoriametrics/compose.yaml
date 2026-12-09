@@ -19,7 +19,9 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.victoriametrics.entrypoints=websecure"
       - "traefik.http.routers.victoriametrics.tls=true"
-      - "traefik.http.routers.victoriametrics.rule=Host(`${VICTORIA_HOST}`)"
+      # VICTORIA_HOST_LEGACY: a second name served during a rename, so vmagents can move
+      # over one at a time (a Traefik 404 makes vmagent drop samples, not buffer them).
+      - "traefik.http.routers.victoriametrics.rule=Host(`${VICTORIA_HOST}`) || Host(`${VICTORIA_HOST_LEGACY:-${VICTORIA_HOST}}`)"
       # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
       - "traefik.http.routers.victoriametrics.middlewares=metrics-writers@file"
       - "traefik.http.services.victoriametrics.loadbalancer.server.port=8428"
