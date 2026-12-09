@@ -56,10 +56,11 @@ services:
       # KOMODO_TRAEFIK_HOST_LEGACY: a second name served during a rename (Home Assistant's
       # Komodo integration keeps the old host until it is reconfigured).
       - "traefik.http.routers.komodo.rule=Host(`${KOMODO_TRAEFIK_HOST}`) || Host(`${KOMODO_TRAEFIK_HOST_LEGACY:-${KOMODO_TRAEFIK_HOST}}`)"
-      # IP allowlist incl. ms-01 (Home Assistant Komodo integration), defined per box in
-      # ~/docker/traefik/data/config.yaml (not in git). The GitHub webhook doesn't come
-      # through Traefik: cloudflared reaches Core directly over komodo-webhook.
-      - "traefik.http.routers.komodo.middlewares=admin-allow-ha@file"
+      # admin-allow (laptop, phone, VPN, this box), defined per box in
+      # ~/docker/traefik/data/config.yaml (not in git). Nothing below MGMT may reach the
+      # Komodo API; all deploys happen here. The GitHub webhook doesn't come through
+      # Traefik: cloudflared reaches Core directly over komodo-webhook.
+      - "traefik.http.routers.komodo.middlewares=admin-allow@file"
       - "traefik.http.routers.komodo.tls=true"
       - "traefik.http.services.komodo.loadbalancer.server.port=9120"
 
