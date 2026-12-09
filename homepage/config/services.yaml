@@ -5,7 +5,7 @@
 - Servers:
     - MS-01:
         icon: mdi-server
-        href: https://komodo.servers.hummingbirdholler.house/servers/6934ebc82a0450cc8aec7d62
+        href: https://komodo.mgmt.hummingbirdholler.house/servers/6934ebc82a0450cc8aec7d62
         description: Home automation · 192.168.10.2
         widget:
           type: prometheusmetric
@@ -45,8 +45,8 @@
                   maximumFractionDigits: 0
     - pi-01:
         icon: mdi-raspberry-pi
-        href: https://komodo.servers.hummingbirdholler.house/servers/6b0875a6451bf2190cfacdd2
-        description: Komodo, monitoring · 192.168.10.3
+        href: https://komodo.mgmt.hummingbirdholler.house/servers/6b0875a6451bf2190cfacdd2
+        description: Komodo, monitoring · 192.168.5.3 (MGMT)
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -207,7 +207,7 @@
           fields: ["connectedAp", "connectedSwitches", "activeUser", "alerts"]
     - Komodo:
         icon: komodo.png
-        href: https://komodo.servers.hummingbirdholler.house
+        href: https://komodo.mgmt.hummingbirdholler.house
         description: Stacks and deploys
         server: pi-01
         container: komodo-core-1
@@ -225,7 +225,7 @@
         container: traefik
     - Traefik (pi-01):
         icon: traefik.png
-        href: https://traefik-pi-01.servers.hummingbirdholler.house
+        href: https://traefik-pi-01.mgmt.hummingbirdholler.house
         description: Reverse proxy
         server: pi-01
         container: traefik
@@ -237,7 +237,7 @@
         container: backrest
     - Backrest (pi-01):
         icon: backrest.png
-        href: https://backrest-pi-01.servers.hummingbirdholler.house
+        href: https://backrest-pi-01.mgmt.hummingbirdholler.house
         description: pi-01 backups
         server: pi-01
         container: backrest
