@@ -8,8 +8,9 @@ hideVersion: true
 useEqualHeights: true
 cardBlur: md
 target: _blank
-# Servers and NAS are rows of cards; the three groups between them are columns
-# (three fit at laptop width, so a fourth column group would wrap full-width).
+# Servers is a row of cards; the other three groups are columns (three fit at
+# laptop width, so a fourth column group would wrap full-width). NAS is nested
+# under Monitoring for that reason. Order inside Monitoring comes from weights.
 layout:
   Servers:
     icon: mdi-server-network
@@ -21,7 +22,5 @@ layout:
     icon: mdi-lan
   Monitoring:
     icon: mdi-chart-line
-  NAS:
-    icon: mdi-nas
-    style: row
-    columns: 3
+    NAS:
+      icon: mdi-nas

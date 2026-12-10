@@ -28,6 +28,7 @@ services:
       - "homepage.icon=victoriametrics.png"
       - "homepage.href=https://${VICTORIA_HOST}"
       - "homepage.description=Metrics store"
+      - "homepage.weight=40"
 
 networks:
   dnet:

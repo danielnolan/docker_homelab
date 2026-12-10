@@ -252,24 +252,24 @@
         icon: healthchecks.png
         href: https://healthchecks.io/
         description: Heartbeats (Uptime Kuma, backups)
+        weight: 20
         widget:
           type: healthchecks
           url: https://healthchecks.io
           key: "{{HOMEPAGE_VAR_HEALTHCHECKS_KEY}}"
-
-- NAS:
-    - Immich:
-        icon: immich.png
-        href: https://immich.default.hummingbirdholler.house
-        description: Photos
-        siteMonitor: https://immich.default.hummingbirdholler.house/api/server/ping
-    - Radicale:
-        icon: radicale.png
-        href: https://dav.default.hummingbirdholler.house
-        description: Family calendar
-        siteMonitor: https://dav.default.hummingbirdholler.house/.web/
-    - Backrest (NAS):
-        icon: backrest.png
-        href: https://backrest.default.hummingbirdholler.house
-        description: NAS backups
-        siteMonitor: https://backrest.default.hummingbirdholler.house/
+    - NAS:
+        - Immich:
+            icon: immich.png
+            href: https://immich.default.hummingbirdholler.house
+            description: Photos
+            siteMonitor: https://immich.default.hummingbirdholler.house/api/server/ping
+        - Radicale:
+            icon: radicale.png
+            href: https://dav.default.hummingbirdholler.house
+            description: Family calendar
+            siteMonitor: https://dav.default.hummingbirdholler.house/.web/
+        - Backrest (NAS):
+            icon: backrest.png
+            href: https://backrest.default.hummingbirdholler.house
+            description: NAS backups
+            siteMonitor: https://backrest.default.hummingbirdholler.house/
