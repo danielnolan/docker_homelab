@@ -52,6 +52,9 @@ services:
     labels:
       - "komodo.skip"
       - "traefik.enable=true"
+      # Core is also on komodo-webhook (cloudflared only), which Traefik can't reach:
+      # pin the network or Traefik may route to the wrong address after a refresh.
+      - "traefik.docker.network=dnet"
       - "traefik.http.routers.komodo.entrypoints=web,websecure"
       - "traefik.http.routers.komodo.rule=Host(`${KOMODO_TRAEFIK_HOST}`)"
       # admin-allow (laptop, phone, VPN, this box), defined per box in
