@@ -1,0 +1,258 @@
+# Grafana alerting, provisioned from git (rules can't be edited in the UI).
+# Data source: VictoriaMetrics (uid bf5qhrxzmk6ioe, "prometheus"). Each rule is an
+# instant query (A) plus a threshold (C); one alert per series (host/disk/etc.).
+# Notifications go to Discord through a webhook of Grafana's own
+# (GRAFANA_DISCORD_WEBHOOK, Komodo secret from 1Password), same channel as Uptime Kuma.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: Discord
+    receivers:
+      - uid: discord-homelab
+        type: discord
+        settings:
+          url: $GRAFANA_DISCORD_WEBHOOK
+          use_discord_username: false
+        disableResolveMessage: false
+
+policies:
+  - orgId: 1
+    receiver: Discord
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
+
+groups:
+  - orgId: 1
+    name: homelab
+    folder: Homelab alerts
+    interval: 1m
+    rules:
+      - uid: disk-filling
+        title: Disk filling
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} {{ $labels.mountpoint }} is {{ humanize $values.A.Value }}% full'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                100 * (1 - node_filesystem_avail_bytes{instance=~"ms-01|pi-01",fstype=~"ext4|vfat|xfs|btrfs"}
+                / node_filesystem_size_bytes{instance=~"ms-01|pi-01",fstype=~"ext4|vfat|xfs|btrfs"})
+                or 100 * (1 - node_filesystem_avail_bytes{instance="nas",mountpoint="/"}
+                / node_filesystem_size_bytes{instance="nas",mountpoint="/"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [85]}}]
+
+      - uid: nas-pool-filling
+        title: NAS pool p1 filling
+        condition: C
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'NAS pool p1 is {{ humanize $values.A.Value }}% full'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                100 * sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"})
+                / (sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"p1(/.*)?"})
+                + scalar(node_filesystem_avail_bytes{instance="nas",mountpoint="/mnt/p1"}))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [80]}}]
+
+      - uid: drive-health
+        title: Drive health
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: '{{ $labels.instance }} drive {{ $labels.device }}: SMART failed, NVMe critical warning, or new reallocated/pending sectors or media errors in the last day'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 86400, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                max by (instance, device) (
+                  (1 - smartctl_device_smart_status)
+                  or (smartctl_device_critical_warning > bool 0)
+                  or (increase(smartctl_device_attribute{attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable",attribute_value_type="raw"}[1d]) > bool 0)
+                  or (increase(smartctl_device_media_errors[1d]) > bool 0)
+                )
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+
+      - uid: cpu-hot
+        title: CPU too hot
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} CPU at {{ humanize $values.A.Value }} °C'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                max by (instance) (node_hwmon_temp_celsius{instance="ms-01",chip="platform_coretemp_0",sensor="temp1"})
+                or max by (instance) (node_thermal_zone_temp{instance="pi-01"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [80]}}]
+
+      - uid: nas-disk-hot
+        title: NAS disk too hot
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'NAS drive {{ $labels.device }} at {{ humanize $values.A.Value }} °C'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: max by (device) (smartctl_device_temperature{instance="nas",temperature_type="current"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [50]}}]
+
+      - uid: memory-high
+        title: Memory high
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} memory at {{ humanize $values.A.Value }}%'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              # NAS: ZFS ARC is cache, so it doesn't count as used.
+              expr: >-
+                100 * (1 - node_memory_MemAvailable_bytes{instance=~"ms-01|pi-01"} / node_memory_MemTotal_bytes{instance=~"ms-01|pi-01"})
+                or 100 * (node_memory_MemTotal_bytes{instance="nas"} - node_memory_MemAvailable_bytes{instance="nas"} - node_zfs_arc_size{instance="nas"})
+                / node_memory_MemTotal_bytes{instance="nas"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [90]}}]
+
+      - uid: metrics-stopped
+        title: Metrics stopped
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (vmagent or node-exporter down, or the box is off)'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 3600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: time() - max by (instance) (max_over_time(timestamp(up{job="node"})[1h]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [600]}}]
+
+      - uid: scrape-target-down
+        title: Scrape target down
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.job }} on {{ $labels.instance }} is not answering scrapes'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: up
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: lt, params: [1]}}]
