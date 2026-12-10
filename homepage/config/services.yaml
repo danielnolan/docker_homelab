@@ -203,6 +203,8 @@
         icon: omada.png
         href: https://omada.mgmt.hummingbirdholler.house:8043
         description: Switches and Wi-Fi
+        server: pi-01
+        container: omada
         widget:
           type: omada
           url: https://omada.mgmt.hummingbirdholler.house:8043

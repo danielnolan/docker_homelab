@@ -11,3 +11,6 @@ body, #page_wrapper {
 .services-group h2 { letter-spacing: 0.02em; opacity: 0.85; }
 /* Cards: subtle border so they read against the gradient. */
 .service-card { border: 1px solid rgba(255, 255, 255, 0.06); }
+/* Omada card: the widget renders APs, devices, alerts, switches in a fixed order;
+   move Alerts (3rd block) to the end so the counts read left to right. */
+li.service[data-name="Omada"] .service-container .service-block:nth-child(3) { order: 1; }
