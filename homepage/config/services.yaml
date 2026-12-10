@@ -220,6 +220,7 @@
         container: komodo-core-1
         widget:
           type: komodo
+          showSummary: true
           url: http://komodo-core-1:9120
           key: "{{HOMEPAGE_VAR_KOMODO_KEY}}"
           secret: "{{HOMEPAGE_VAR_KOMODO_SECRET}}"
