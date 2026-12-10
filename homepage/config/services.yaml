@@ -281,3 +281,9 @@
             href: https://backrest.default.hummingbirdholler.house
             description: NAS backups
             siteMonitor: https://backrest.default.hummingbirdholler.house/
+        - Traefik (NAS):
+            icon: traefik.png
+            href: https://traefik.default.hummingbirdholler.house
+            description: Reverse proxy
+            # Dashboard asks for a login (401), which Homepage counts as up.
+            siteMonitor: https://traefik.default.hummingbirdholler.house/
