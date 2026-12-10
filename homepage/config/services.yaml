@@ -223,6 +223,12 @@
           url: http://komodo-core-1:9120
           key: "{{HOMEPAGE_VAR_KOMODO_KEY}}"
           secret: "{{HOMEPAGE_VAR_KOMODO_SECRET}}"
+    - Cloudflare Tunnel:
+        icon: cloudflare.png
+        href: https://one.dash.cloudflare.com/
+        description: GitHub webhook → Komodo
+        server: pi-01
+        container: cloudflared
 
     - Traefik (MS-01):
         icon: traefik.png
