@@ -1,0 +1,25 @@
+# Omada SDN controller (switches + APs), moved here from the native Pi 4 install.
+# Host networking: devices discover/adopt over L2 broadcast and talk to fixed ports
+# (TCP 8043 UI, 8088, 8843, 8044, 29811-29817; UDP 29810, 27001, 19810), which
+# bridge networking breaks. The UI keeps its own HTTPS on 8043 (no Traefik).
+# The image bundles MongoDB 8, which needs a Pi 5 (armv8.2-a).
+# No auto-update: a new controller version only arrives when deployed by hand,
+# and a controller can't be downgraded (backups only restore to same/newer).
+services:
+  omada:
+    container_name: omada
+    image: mbentley/omada-controller:6.3
+    network_mode: host
+    stop_grace_period: 60s
+    ulimits:
+      nofile:
+        soft: 4096
+        hard: 8192
+    volumes:
+      - ${USERDIR:-$HOME}/docker/omada/data:/opt/tplink/EAPController/data
+      - ${USERDIR:-$HOME}/docker/omada/logs:/opt/tplink/EAPController/logs
+    environment:
+      - TZ=${TZ}
+      # Cap MongoDB's cache (default is half of RAM).
+      - MONGOD_EXTRA_ARGS=--wiredTigerCacheSizeGB 0.5
+    restart: always
