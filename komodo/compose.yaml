@@ -53,9 +53,7 @@ services:
       - "komodo.skip"
       - "traefik.enable=true"
       - "traefik.http.routers.komodo.entrypoints=web,websecure"
-      # KOMODO_TRAEFIK_HOST_LEGACY: a second name served during a rename (Home Assistant's
-      # Komodo integration keeps the old host until it is reconfigured).
-      - "traefik.http.routers.komodo.rule=Host(`${KOMODO_TRAEFIK_HOST}`) || Host(`${KOMODO_TRAEFIK_HOST_LEGACY:-${KOMODO_TRAEFIK_HOST}}`)"
+      - "traefik.http.routers.komodo.rule=Host(`${KOMODO_TRAEFIK_HOST}`)"
       # admin-allow (laptop, phone, VPN, this box), defined per box in
       # ~/docker/traefik/data/config.yaml (not in git). Nothing below MGMT may reach the
       # Komodo API; all deploys happen here. The GitHub webhook doesn't come through
