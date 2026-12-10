@@ -1,9 +1,6 @@
 - greeting:
     text_size: xl
     text: Hummingbird Holler
-- search:
-    provider: duckduckgo
-    target: _blank
 - datetime:
     text_size: md
     format:
