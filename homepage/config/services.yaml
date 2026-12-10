@@ -188,6 +188,11 @@
         description: MQTT broker (localhost only)
         server: ms-01
         container: mosquitto
+    - Thread Border Router:
+        icon: mdi-access-point-network
+        href: http://thread-br.servers.hummingbirdholler.house
+        description: ESP Thread BR · 192.168.10.104
+        siteMonitor: http://thread-br.servers.hummingbirdholler.house/node/state
 
 - Infrastructure:
     - Firewalla:

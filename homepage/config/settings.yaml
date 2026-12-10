@@ -8,7 +8,8 @@ hideVersion: true
 useEqualHeights: true
 cardBlur: md
 target: _blank
-# Four columns: each group is a column; services stack inside it.
+# Servers and NAS are rows of cards; the three groups between them are columns
+# (three fit at laptop width, so a fourth column group would wrap full-width).
 layout:
   Servers:
     icon: mdi-server-network
@@ -22,3 +23,5 @@ layout:
     icon: mdi-chart-line
   NAS:
     icon: mdi-nas
+    style: row
+    columns: 3
