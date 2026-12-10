@@ -16,6 +16,8 @@ services:
       - HOMEPAGE_VAR_VM_PASSWORD=${VM_PASSWORD}
       # Omada controller local Viewer account 'homepage'.
       - HOMEPAGE_VAR_OMADA_PASSWORD=${HOMEPAGE_OMADA_PASSWORD}
+      # Healthchecks.io read-only API key (1Password "Healthchecks.io (readonly)").
+      - HOMEPAGE_VAR_HEALTHCHECKS_KEY=${HOMEPAGE_HEALTHCHECKS_KEY}
       - TZ=${TZ}
     restart: always
     depends_on:

@@ -247,6 +247,16 @@
         server: pi-01
         container: backrest
 
+- Monitoring:
+    - Healthchecks.io:
+        icon: healthchecks.png
+        href: https://healthchecks.io/
+        description: Heartbeats (Uptime Kuma, backups)
+        widget:
+          type: healthchecks
+          url: https://healthchecks.io
+          key: "{{HOMEPAGE_VAR_HEALTHCHECKS_KEY}}"
+
 - NAS:
     - Immich:
         icon: immich.png
