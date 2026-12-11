@@ -23,7 +23,7 @@ services:
     depends_on:
       - socket-proxy
     networks:
-      - dnet
+      - proxy
       - homepage-docker
     labels:
       - "traefik.enable=true"
@@ -33,7 +33,7 @@ services:
       # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
       - "traefik.http.routers.homepage.middlewares=admin-allow@file"
       - "traefik.http.services.homepage.loadbalancer.server.port=3000"
-      - "traefik.docker.network=dnet"
+      - "traefik.docker.network=proxy"
 
   # Read-only Docker API for Homepage: container list/inspect/stats only.
   socket-proxy:
@@ -53,7 +53,7 @@ services:
       - homepage-docker
 
 networks:
-  dnet:
+  proxy:
     external: true
   # Internal: only Homepage can reach the socket proxy.
   homepage-docker:

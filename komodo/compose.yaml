@@ -6,7 +6,7 @@ services:
     volumes:
       - ${COMPOSE_KOMODO_DATA_DIR}/mongo_data:/data/db
       - ${COMPOSE_KOMODO_DATA_DIR}/mongo_config:/data/configdb
-    # Private to Core: nothing else on dnet can reach Mongo.
+    # Private to Core: nothing else on proxy can reach Mongo.
     networks:
       - komodo-db
     environment:
@@ -26,10 +26,10 @@ services:
       - mongo
     env_file: ./compose.env
     networks:
-      - dnet
+      - proxy
       - komodo-db
       # Shared only with cloudflared, so the tunnel reaches Core's /listener and
-      # nothing else on dnet (Grafana, VictoriaMetrics, ...).
+      # nothing else on proxy (Grafana, VictoriaMetrics, ...).
       - komodo-webhook
     environment:
       KOMODO_DATABASE_ADDRESS: mongo:27017
@@ -56,7 +56,7 @@ services:
       - "traefik.enable=true"
       # Core is also on komodo-webhook (cloudflared only), which Traefik can't reach:
       # pin the network or Traefik may route to the wrong address after a refresh.
-      - "traefik.docker.network=dnet"
+      - "traefik.docker.network=proxy"
       - "traefik.http.routers.komodo.entrypoints=web,websecure"
       - "traefik.http.routers.komodo.rule=Host(`${KOMODO_TRAEFIK_HOST}`)"
       # admin-allow (laptop, phone, VPN, this box), defined per box in
@@ -68,7 +68,7 @@ services:
       - "traefik.http.services.komodo.loadbalancer.server.port=9120"
 
 networks:
-  dnet:
+  proxy:
     external: true
   komodo-webhook:
     name: komodo-webhook

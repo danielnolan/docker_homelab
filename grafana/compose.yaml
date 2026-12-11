@@ -16,7 +16,7 @@ services:
       - TZ=${TZ}
     restart: always
     networks:
-      - dnet
+      - proxy
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.grafana.entrypoints=websecure"
@@ -33,5 +33,5 @@ services:
       - "homepage.weight=30"
 
 networks:
-  dnet:
+  proxy:
     external: true

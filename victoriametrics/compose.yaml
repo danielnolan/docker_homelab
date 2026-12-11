@@ -14,7 +14,7 @@ services:
     environment:
       - TZ=${TZ}
     networks:
-      - dnet
+      - proxy
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.victoriametrics.entrypoints=websecure"
@@ -31,6 +31,6 @@ services:
       - "homepage.weight=40"
 
 networks:
-  dnet:
+  proxy:
     external: true
 

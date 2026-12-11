@@ -1,7 +1,7 @@
 # Dead-man heartbeat to Healthchecks.io: pings every minute while CHECK_URL answers.
 # If the box, Docker or the checked service is down, pings stop and Healthchecks
 # alerts after the check's grace period. One Komodo stack per server.
-# Env (set in Komodo, not in git): HC_PING_URL, CHECK_URL (an http URL reachable on dnet).
+# Env (set in Komodo, not in git): HC_PING_URL, CHECK_URL (an http URL reachable on proxy).
 services:
   heartbeat:
     container_name: heartbeat
@@ -29,8 +29,8 @@ services:
       - ALL
     restart: always
     networks:
-      - dnet
+      - proxy
 
 networks:
-  dnet:
+  proxy:
     external: true

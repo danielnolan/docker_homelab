@@ -6,7 +6,7 @@ services:
     depends_on:
       - socket-proxy
     networks:
-      dnet:
+      proxy:
         ipv4_address: 172.20.0.20
       traefik-docker: {}
     ports:
@@ -34,7 +34,7 @@ services:
       - "traefik.http.routers.traefik.tls.domains[0].main=${CERT_DOMAIN}"
       - "traefik.http.routers.traefik.tls.domains[0].sans=*.${CERT_DOMAIN}"
       - "traefik.http.routers.traefik.service=api@internal"
-      - "traefik.docker.network=dnet"
+      - "traefik.docker.network=proxy"
 
   # Read-only Docker API for Traefik's Docker provider: list, inspect and
   # events only (POST=0: no create, exec, start or stop). traefik.yaml on each
@@ -56,7 +56,11 @@ services:
       - traefik-docker
 
 networks:
-  dnet:
+  # Shared by Traefik and the services it routes to. Created by hand on each box, with a
+  # fixed subnet because Traefik's address (172.20.0.20) and the gateway (172.20.0.1) are
+  # pinned in compose files and ~/docker/traefik/data/config.yaml:
+  #   docker network create --subnet 172.20.0.0/16 --gateway 172.20.0.1 proxy
+  proxy:
     external: true
   # Internal: only Traefik can reach the socket proxy.
   traefik-docker:

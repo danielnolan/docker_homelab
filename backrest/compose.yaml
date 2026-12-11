@@ -7,7 +7,7 @@ services:
     depends_on:
       - socket-proxy
     networks:
-      - dnet
+      - proxy
       - backrest-docker
     environment:
       - BACKREST_PORT=0.0.0.0:9898
@@ -30,7 +30,7 @@ services:
       # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
       - "traefik.http.routers.backrest.middlewares=admin-allow@file"
       - "traefik.http.services.backrest.loadbalancer.server.port=9898"
-      - "traefik.docker.network=dnet"
+      - "traefik.docker.network=proxy"
 
   # Docker API for Backrest's hooks: only container start and stop, so the
   # backup can pause SQLite apps. POST=0 and CONTAINERS=0 block everything else
@@ -54,7 +54,7 @@ services:
       - backrest-docker
 
 networks:
-  dnet:
+  proxy:
     external: true
   # Internal: only Backrest can reach the socket proxy.
   backrest-docker:

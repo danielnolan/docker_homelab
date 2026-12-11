@@ -7,7 +7,7 @@ services:
     image: prom/node-exporter:latest
     command:
       - "--path.rootfs=/host"
-      # Only on the dnet bridge gateway: reachable by containers (vmagent, Traefik), not from the LAN.
+      # Only on the proxy bridge gateway: reachable by containers (vmagent, Traefik), not from the LAN.
       - "--web.listen-address=172.20.0.1:9100"
       - "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($$|/)"
     network_mode: host
@@ -35,9 +35,9 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk:/dev/disk:ro
     networks:
-      - dnet
+      - proxy
     restart: always
 
 networks:
-  dnet:
+  proxy:
     external: true

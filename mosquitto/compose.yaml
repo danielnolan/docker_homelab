@@ -6,7 +6,7 @@ services:
     environment:
       - TZ=${TZ}
     restart: always
-    # Not on dnet: the only client is Home Assistant (host network) via the
+    # Not on proxy: the only client is Home Assistant (host network) via the
     # loopback ports below; zwave-js has MQTT disabled.
     ports:
       - 127.0.0.1:1883:1883

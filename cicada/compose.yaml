@@ -1,7 +1,7 @@
 # Cicada: self-hosted secrets manager (https://docs.mogh.tech/cicada), source of
 # Komodo Core's config secrets (Core loads cicada://komodo/core.config.toml).
 # Runs on pi-01 next to Komodo Core. Komodo Core reaches it directly at
-# http://cicada-core:9220 on dnet, so Core's startup doesn't depend on Traefik.
+# http://cicada-core:9220 on proxy, so Core's startup doesn't depend on Traefik.
 #
 # Env (set in Komodo, not in git): CICADA_HOST (bare host name), TZ.
 # Bootstrap secrets are files in ~/docker/cicada/secrets on pi-01 (not in git,
@@ -36,13 +36,13 @@ services:
       - cicada_jwt_secret
       - cicada_admin_password
     networks:
-      - dnet
+      - proxy
       - cicada-db
     labels:
       # Komodo Core can't start without Cicada: keep it out of Komodo's bulk stop actions.
       - "komodo.skip"
       - "traefik.enable=true"
-      - "traefik.docker.network=dnet"
+      - "traefik.docker.network=proxy"
       - "traefik.http.routers.cicada.entrypoints=websecure"
       - "traefik.http.routers.cicada.tls=true"
       - "traefik.http.routers.cicada.rule=Host(`${CICADA_HOST}`)"
@@ -124,7 +124,7 @@ services:
       - "komodo.skip"
 
 networks:
-  dnet:
+  proxy:
     external: true
   cicada-db:
     internal: true

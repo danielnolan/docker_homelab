@@ -17,9 +17,9 @@ services:
     environment:
       - TZ=${TZ}
     networks:
-      - dnet
+      - proxy
     restart: always
 
 networks:
-  dnet:
+  proxy:
     external: true
