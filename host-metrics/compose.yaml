@@ -4,7 +4,7 @@
 services:
   node-exporter:
     container_name: node-exporter
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1
     command:
       - "--path.rootfs=/host"
       # Only on the proxy bridge gateway: reachable by containers (vmagent, Traefik), not from the LAN.
@@ -18,7 +18,7 @@ services:
 
   cadvisor:
     container_name: cadvisor
-    image: ghcr.io/google/cadvisor:latest
+    image: ghcr.io/google/cadvisor:0.61
     command:
       - "--docker_only=true"
       - "--housekeeping_interval=30s"

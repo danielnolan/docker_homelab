@@ -2,7 +2,7 @@ services:
   grafana:
     container_name: grafana
     user: 1000:989
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4
     volumes:
       - ${USERDIR:-$HOME}/docker/grafana:/var/lib/grafana
       # Alert rules, Discord contact point and policy, from git.

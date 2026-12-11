@@ -4,7 +4,7 @@
 services:
   vmagent:
     container_name: vmagent
-    image: victoriametrics/vmagent:latest
+    image: victoriametrics/vmagent:v1.158.0
     volumes:
       - ${USERDIR:-$HOME}/docker/vmagent/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ${USERDIR:-$HOME}/docker/vmagent/data:/vmagent-remotewrite-data

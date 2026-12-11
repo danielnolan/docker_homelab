@@ -1,7 +1,7 @@
 services:
   zwave-js:
     container_name: zwave-js
-    image: zwavejs/zwave-js-ui:latest
+    image: zwavejs/zwave-js-ui:11
     restart: always
     tty: true
     stop_signal: SIGINT

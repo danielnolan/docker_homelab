@@ -1,7 +1,7 @@
 services:
   victoriametrics:
     container_name: victoriametrics
-    image: victoriametrics/victoria-metrics:latest
+    image: victoriametrics/victoria-metrics:v1.158.0
     volumes:
       - ${USERDIR:-$HOME}/docker/victoriametrics/data:/victoria-metrics-data
     command:
