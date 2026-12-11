@@ -1,0 +1,91 @@
+# Cicada: self-hosted secrets manager (https://docs.mogh.tech/cicada), source of
+# Komodo Core's config secrets (Core loads cicada://komodo/core.config.toml).
+# Runs on pi-01 next to Komodo Core. Komodo Core reaches it directly at
+# http://cicada-core:9220 on dnet, so Core's startup doesn't depend on Traefik.
+#
+# Env (set in Komodo, not in git): CICADA_HOST (bare host name), TZ.
+# Bootstrap secrets are files in ~/docker/cicada/secrets on pi-01 (not in git,
+# not in Cicada): db_password, database_uri, jwt_secret, admin_password.
+# Data: ~/docker/cicada/{keys,postgres}. keys/Local.ec encrypts every secret:
+# back it up apart from the database dumps.
+services:
+  cicada-core:
+    container_name: cicada-core
+    image: ghcr.io/moghtech/cicada-core:1.0.0
+    restart: unless-stopped
+    depends_on:
+      cicada-database:
+        condition: service_healthy
+    volumes:
+      # Core runs as 65532:65532; the host folder is owned by that uid.
+      - ${USERDIR:-$HOME}/docker/cicada/keys:/config/keys
+    environment:
+      TZ: ${TZ}
+      CICADA_TITLE: Cicada
+      CICADA_HOST: https://${CICADA_HOST}
+      # Komodo Core signs its requests for this address (same Docker network).
+      CICADA_EXTRA_HOSTS: http://cicada-core:9220
+      CICADA_DATABASE_URI_FILE: /run/secrets/cicada_database_uri
+      CICADA_JWT_SECRET_FILE: /run/secrets/cicada_jwt_secret
+      CICADA_LOCAL_AUTH: "true"
+      CICADA_INIT_ADMIN_USERNAME: daniel
+      CICADA_INIT_ADMIN_PASSWORD_FILE: /run/secrets/cicada_admin_password
+      CICADA_DISABLE_USER_REGISTRATION: "true"
+    secrets:
+      - cicada_database_uri
+      - cicada_jwt_secret
+      - cicada_admin_password
+    networks:
+      - dnet
+      - cicada-db
+    labels:
+      # Komodo Core can't start without Cicada: keep it out of Komodo's bulk stop actions.
+      - "komodo.skip"
+      - "traefik.enable=true"
+      - "traefik.docker.network=dnet"
+      - "traefik.http.routers.cicada.entrypoints=websecure"
+      - "traefik.http.routers.cicada.tls=true"
+      - "traefik.http.routers.cicada.rule=Host(`${CICADA_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      - "traefik.http.routers.cicada.middlewares=admin-allow@file"
+      - "traefik.http.services.cicada.loadbalancer.server.port=9220"
+
+  cicada-database:
+    container_name: cicada-database
+    image: postgres:18
+    restart: unless-stopped
+    volumes:
+      - ${USERDIR:-$HOME}/docker/cicada/postgres:/var/lib/postgresql
+    environment:
+      TZ: ${TZ}
+      POSTGRES_USER: cicada
+      POSTGRES_PASSWORD_FILE: /run/secrets/cicada_db_password
+      POSTGRES_DB: cicada
+    secrets:
+      - cicada_db_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cicada -d cicada"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Only cicada-core talks to the database.
+    networks:
+      - cicada-db
+    labels:
+      - "komodo.skip"
+
+networks:
+  dnet:
+    external: true
+  cicada-db:
+    internal: true
+
+secrets:
+  cicada_db_password:
+    file: ${USERDIR:-$HOME}/docker/cicada/secrets/db_password
+  cicada_database_uri:
+    file: ${USERDIR:-$HOME}/docker/cicada/secrets/database_uri
+  cicada_jwt_secret:
+    file: ${USERDIR:-$HOME}/docker/cicada/secrets/jwt_secret
+  cicada_admin_password:
+    file: ${USERDIR:-$HOME}/docker/cicada/secrets/admin_password
