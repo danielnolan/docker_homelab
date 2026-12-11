@@ -1,6 +1,7 @@
 services:
   traefik:
-    image: traefik:latest
+    # Major pinned (as on the NAS) so a Traefik v4 never arrives with a routine deploy.
+    image: traefik:v3
     container_name: traefik
     restart: always
     depends_on:
