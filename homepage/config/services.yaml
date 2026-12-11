@@ -201,13 +201,14 @@
         description: Router, firewall, DNS
     - Omada:
         icon: omada.png
-        href: https://omada.mgmt.hummingbirdholler.house:8043
+        # Through pi-01's Traefik (valid *.mgmt cert); :8043 is the controller's self-signed port.
+        href: https://omada.mgmt.hummingbirdholler.house
         description: Switches and Wi-Fi
         server: pi-01
         container: omada
         widget:
           type: omada
-          url: https://omada.mgmt.hummingbirdholler.house:8043
+          url: https://omada.mgmt.hummingbirdholler.house
           username: homepage
           password: "{{HOMEPAGE_VAR_OMADA_PASSWORD}}"
           site: Hummingbird Holler
