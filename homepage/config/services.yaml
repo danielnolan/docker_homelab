@@ -225,7 +225,7 @@
           key: "{{HOMEPAGE_VAR_KOMODO_KEY}}"
           secret: "{{HOMEPAGE_VAR_KOMODO_SECRET}}"
     - Cicada:
-        icon: mdi-shield-key
+        icon: komodo.png
         href: https://cicada.mgmt.hummingbirdholler.house
         description: Komodo secrets
         server: pi-01
