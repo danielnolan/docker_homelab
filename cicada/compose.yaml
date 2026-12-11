@@ -6,7 +6,7 @@
 # Env (set in Komodo, not in git): CICADA_HOST (bare host name), TZ.
 # Bootstrap secrets are files in ~/docker/cicada/secrets on pi-01 (not in git,
 # not in Cicada): db_password, database_uri, jwt_secret, admin_password.
-# Data: ~/docker/cicada/{keys,postgres}. keys/Local.ec encrypts every secret:
+# Data: ~/docker/cicada/{keys,postgres,backups}. keys/Local.ec encrypts every secret:
 # back it up apart from the database dumps.
 services:
   cicada-core:
@@ -69,6 +69,55 @@ services:
       timeout: 5s
       retries: 10
     # Only cicada-core talks to the database.
+    networks:
+      - cicada-db
+    labels:
+      - "komodo.skip"
+
+  # Nightly pg_dump at 02:00 (Backrest's pi-01 plan runs at 02:30 and copies
+  # ~/docker/cicada/backups; the live postgres folder isn't a consistent backup).
+  # Also dumps once at start. Keeps 14 days. Unhealthy (→ Komodo alert) when no
+  # dump is newer than 26 h. Dumps hold Cicada's data encrypted: restoring needs
+  # keys/Local.ec too (copy in 1Password Personal). Restore into an empty DB with
+  # only cicada-database running:
+  #   docker exec -i cicada-database pg_restore -U cicada -d cicada --clean --if-exists < cicada-<date>.dump
+  cicada-backup:
+    container_name: cicada-backup
+    image: postgres:18
+    restart: unless-stopped
+    user: "999:999"
+    depends_on:
+      cicada-database:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        dump() {
+          f=/backups/cicada-$$(date +%F_%H%M).dump
+          if PGPASSWORD="$$(cat /run/secrets/cicada_db_password)" pg_dump -h cicada-database -U cicada -d cicada -Fc -f "$$f.tmp"; then
+            mv "$$f.tmp" "$$f"; echo "$$(date -Is) dumped $$f ($$(wc -c < "$$f") bytes)"
+          else
+            rm -f "$$f.tmp"; echo "$$(date -Is) pg_dump FAILED"
+          fi
+          find /backups -name 'cicada-*.dump' -mtime +13 -delete
+        }
+        dump
+        while true; do
+          now=$$(date +%s); next=$$(date -d "02:00" +%s)
+          [ "$$next" -le "$$now" ] && next=$$(date -d "tomorrow 02:00" +%s)
+          sleep $$((next - now)); dump
+        done
+    environment:
+      TZ: ${TZ}
+    secrets:
+      - cicada_db_password
+    volumes:
+      - ${USERDIR:-$HOME}/docker/cicada/backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'cicada-*.dump' -mmin -1560 | grep -q ."]
+      interval: 10m
+      timeout: 10s
+      start_period: 2m
     networks:
       - cicada-db
     labels:
