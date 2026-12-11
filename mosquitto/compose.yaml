@@ -6,8 +6,8 @@ services:
     environment:
       - TZ=${TZ}
     restart: always
-    networks:
-      - dnet
+    # Not on dnet: the only client is Home Assistant (host network) via the
+    # loopback ports below; zwave-js has MQTT disabled.
     ports:
       - 127.0.0.1:1883:1883
       - 127.0.0.1:9001:9001
@@ -15,6 +15,3 @@ services:
       - ${USERDIR:-$HOME}/docker/mosquitto:/mosquitto
       - ${USERDIR:-$HOME}/docker/mosquitto/data:/mosquitto/data
       - ${USERDIR:-$HOME}/docker/mosquitto/log:/mosquitto/log
-networks:
-  dnet:
-    external: true

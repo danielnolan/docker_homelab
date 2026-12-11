@@ -6,8 +6,9 @@ services:
     volumes:
       - ${COMPOSE_KOMODO_DATA_DIR}/mongo_data:/data/db
       - ${COMPOSE_KOMODO_DATA_DIR}/mongo_config:/data/configdb
+    # Private to Core: nothing else on dnet can reach Mongo.
     networks:
-      - dnet
+      - komodo-db
     environment:
       # MONGO_INITDB_ROOT_USERNAME/PASSWORD only matter when mongo_data is empty (first
       # start). The password now lives in a 600 file that the mongodb user can't read, so
@@ -26,8 +27,9 @@ services:
     env_file: ./compose.env
     networks:
       - dnet
+      - komodo-db
       # Shared only with cloudflared, so the tunnel reaches Core's /listener and
-      # nothing else on dnet (Mongo, Grafana, VictoriaMetrics, ...).
+      # nothing else on dnet (Grafana, VictoriaMetrics, ...).
       - komodo-webhook
     environment:
       KOMODO_DATABASE_ADDRESS: mongo:27017
@@ -70,6 +72,8 @@ networks:
     external: true
   komodo-webhook:
     name: komodo-webhook
+  komodo-db:
+    internal: true
 
 secrets:
   komodo_db_password:
