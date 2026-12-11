@@ -3,7 +3,7 @@
 # traefik/backrest stacks are listed here (server + container gives status/stats)
 # so adding them didn't need a container recreate.
 - Servers:
-    - MS-01:
+    - ms-01:
         icon: mdi-server
         href: https://komodo.mgmt.hummingbirdholler.house/servers/6934ebc82a0450cc8aec7d62
         description: Home automation · 192.168.10.2
@@ -231,7 +231,7 @@
         server: pi-01
         container: cloudflared
 
-    - Traefik (MS-01):
+    - Traefik (ms-01):
         icon: traefik.png
         href: https://traefik.servers.hummingbirdholler.house
         description: Reverse proxy
@@ -243,10 +243,10 @@
         description: Reverse proxy
         server: pi-01
         container: traefik
-    - Backrest (MS-01):
+    - Backrest (ms-01):
         icon: backrest.png
         href: https://backrest.servers.hummingbirdholler.house
-        description: MS-01 backups
+        description: ms-01 backups
         server: ms-01
         container: backrest
     - Backrest (pi-01):
