@@ -1,5 +1,6 @@
-# vmagent runs next to Home Assistant and pushes to VictoriaMetrics (on another box).
-# If VictoriaMetrics is unreachable, samples are buffered on disk and sent later.
+# vmagent on pi-01: scrapes this box plus MS-01 and the NAS (pulled over HTTPS
+# through each box's Traefik, pi-01 only) and writes to VictoriaMetrics.
+# Scrape config: ~/docker/vmagent/prometheus.yml on pi-01 (not in git: holds the HA token).
 services:
   vmagent:
     container_name: vmagent

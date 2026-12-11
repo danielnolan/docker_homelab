@@ -213,7 +213,7 @@ groups:
         execErrState: Error
         labels: {severity: critical}
         annotations:
-          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (vmagent or node-exporter down, or the box is off)'
+          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (node-exporter or its scrape route down, pi-01's vmagent down, or the box is off)'
         data:
           - refId: A
             datasourceUid: bf5qhrxzmk6ioe
@@ -222,7 +222,9 @@ groups:
               refId: A
               instant: true
               range: false
-              expr: time() - max by (instance) (max_over_time(timestamp(up{job="node"})[1h]))
+              # pi-01 pulls every box, so up keeps arriving (as 0) when a box is down:
+              # count time since the last successful scrape, not the last sample.
+              expr: time() - max by (instance) (max_over_time(timestamp(up{job="node"} == 1)[1h]))
           - refId: C
             datasourceUid: __expr__
             model:
