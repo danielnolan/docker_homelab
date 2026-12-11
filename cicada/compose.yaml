@@ -52,7 +52,7 @@ services:
 
   cicada-database:
     container_name: cicada-database
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     volumes:
       - ${USERDIR:-$HOME}/docker/cicada/postgres:/var/lib/postgresql
@@ -83,7 +83,7 @@ services:
   #   docker exec -i cicada-database pg_restore -U cicada -d cicada --clean --if-exists < cicada-<date>.dump
   cicada-backup:
     container_name: cicada-backup
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     user: "999:999"
     depends_on:
