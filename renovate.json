@@ -9,8 +9,10 @@
   ],
   "extends": ["config:recommended"],
   "enabledManagers": ["docker-compose"],
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "Image updates",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Image updates"
+  },
   "dependencyDashboardApproval": true,
   "packageRules": [
     {
