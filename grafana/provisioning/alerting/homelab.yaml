@@ -213,7 +213,7 @@ groups:
         execErrState: Error
         labels: {severity: critical}
         annotations:
-          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (node-exporter or its scrape route down, pi-01's vmagent down, or the box is off)'
+          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (node-exporter or its scrape route down, the pi-01 vmagent down, or the box is off)'
         data:
           - refId: A
             datasourceUid: bf5qhrxzmk6ioe
