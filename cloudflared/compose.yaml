@@ -10,8 +10,11 @@ services:
     # cloudflared can reach Core's port and nothing else on pi-01.
     networks:
       - komodo-webhook
+    volumes:
+      # Secret files (TUNNEL_TOKEN), one file per secret.
+      - ${SECRETS_DIR}:/run/secrets:ro
     environment:
-      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+      - TUNNEL_TOKEN_FILE=/run/secrets/TUNNEL_TOKEN
       - TZ=${TZ}
 
 networks:
