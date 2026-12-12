@@ -6,7 +6,7 @@ services:
     tty: true
     stop_signal: SIGINT
     environment:
-      - SESSION_SECRET=${ZWAVE_SESSION_SECRET}
+      # No SESSION_SECRET: zwave-js-ui generates one and keeps it in store/.session-secret.
       - ZWAVEJS_EXTERNAL_CONFIG=/usr/src/app/store/.config-db
       - TZ=${TZ}
       # Behind Traefik (fixed proxy address, see traefik/compose.yaml): trust X-Forwarded-For only
