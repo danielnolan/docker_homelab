@@ -6,10 +6,11 @@
 #   CICADA_ADDRESS       address of Cicada Core, reachable from this host
 #   CICADA_ENVIRONMENTS  mount specs, ';'-separated, eg. "app|uid=1000|local=app"
 #
-# First start: create the device in Cicada (no key) with its groups, make a
-# recovery key for it, and put that in ~/docker/cicada-periphery/bootstrap/key.
-# Periphery generates its own key in keys/ and claims the device with it.
-# The recovery key is single-use: delete the file once the device is connected.
+# First start: create the device in Cicada (no key) with its groups and make a
+# recovery key for it. For that one deploy, mount the key file and set
+# CICADA_RECOVERY_KEY_FILE to it; Periphery then generates its own key in keys/
+# and claims the device. The recovery key works once: remove both again, as
+# Periphery refuses to start while the variable names a missing file.
 services:
   cicada-periphery:
     container_name: cicada-periphery
@@ -17,13 +18,11 @@ services:
     restart: unless-stopped
     volumes:
       - ${USERDIR:-$HOME}/docker/cicada-periphery/keys:/config/keys
-      - ${USERDIR:-$HOME}/docker/cicada-periphery/bootstrap:/run/bootstrap:ro
       # /run is a tmpfs on the host, so no extra privileges are needed.
       - /run/cicada:/run/cicada
     environment:
       CICADA_ADDRESS: ${CICADA_ADDRESS}
       CICADA_ENVIRONMENTS: ${CICADA_ENVIRONMENTS}
-      CICADA_RECOVERY_KEY_FILE: /run/bootstrap/key
     networks:
       - proxy
 
