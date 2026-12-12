@@ -8,12 +8,14 @@ services:
     volumes:
       - ${USERDIR:-$HOME}/docker/vmagent/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ${USERDIR:-$HOME}/docker/vmagent/data:/vmagent-remotewrite-data
+      # Secret files (VM_PASSWORD, shared with VictoriaMetrics), re-read every second.
+      - ${SECRETS_DIR}:/run/secrets:ro
     command:
       - "--promscrape.config=/etc/prometheus/prometheus.yml"
       - "--remoteWrite.url=https://${VICTORIA_HOST}/api/v1/write"
       - "--remoteWrite.tmpDataPath=/vmagent-remotewrite-data"
       - "--remoteWrite.basicAuth.username=${VM_USERNAME}"
-      - "--remoteWrite.basicAuth.password=${VM_PASSWORD}"
+      - "--remoteWrite.basicAuth.passwordFile=/run/secrets/VM_PASSWORD"
     environment:
       - TZ=${TZ}
     networks:
