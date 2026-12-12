@@ -23,8 +23,14 @@ services:
       TZ: ${TZ}
       CICADA_TITLE: Cicada
       CICADA_HOST: https://${CICADA_HOST}
-      # Komodo Core signs its requests for this address (same Docker network).
-      CICADA_EXTRA_HOSTS: http://cicada-core:9220
+      # Devices sign each request for the address they use, so every address
+      # devices use is listed: Komodo Core and this box's Periphery (same Docker
+      # network), and Periphery agents on other hosts (Traefik's cicada-agents
+      # entrypoint, :9443).
+      CICADA_EXTRA_HOSTS: http://cicada-core:9220,https://${CICADA_HOST}:9443
+      # Only Traefik (fixed address on the proxy network) may set the client IP
+      # through X-Forwarded-For; the default trusts every private peer.
+      CICADA_TRUSTED_PROXIES: 172.20.0.20
       CICADA_DATABASE_URI_FILE: /run/secrets/cicada_database_uri
       CICADA_JWT_SECRET_FILE: /run/secrets/cicada_jwt_secret
       CICADA_LOCAL_AUTH: "true"
@@ -48,6 +54,14 @@ services:
       - "traefik.http.routers.cicada.rule=Host(`${CICADA_HOST}`)"
       # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
       - "traefik.http.routers.cicada.middlewares=admin-allow@file"
+      - "traefik.http.routers.cicada.service=cicada"
+      # Periphery agents on other hosts: their own entrypoint (:9443, published only
+      # where Cicada runs) and allowlist (agent-allow, same file as admin-allow).
+      - "traefik.http.routers.cicada-agents.entrypoints=cicada-agents"
+      - "traefik.http.routers.cicada-agents.tls=true"
+      - "traefik.http.routers.cicada-agents.rule=Host(`${CICADA_HOST}`)"
+      - "traefik.http.routers.cicada-agents.middlewares=agent-allow@file"
+      - "traefik.http.routers.cicada-agents.service=cicada"
       - "traefik.http.services.cicada.loadbalancer.server.port=9220"
 
   cicada-database:
