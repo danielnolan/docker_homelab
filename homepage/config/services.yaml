@@ -46,7 +46,7 @@
     - pi-01:
         icon: mdi-raspberry-pi
         href: https://komodo.mgmt.hummingbirdholler.house/servers/6b0875a6451bf2190cfacdd2
-        description: Komodo, monitoring · 192.168.5.3 (MGMT)
+        description: Komodo, monitoring · 192.168.6.3 (MGMT)
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
