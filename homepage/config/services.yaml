@@ -11,7 +11,7 @@
           type: prometheusmetric
           url: http://victoriametrics:8428
           username: vmetrics
-          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          password: "{{HOMEPAGE_FILE_VM_PASSWORD}}"
           refreshInterval: 30000
           metrics:
             - label: CPU
@@ -51,7 +51,7 @@
           type: prometheusmetric
           url: http://victoriametrics:8428
           username: vmetrics
-          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          password: "{{HOMEPAGE_FILE_VM_PASSWORD}}"
           refreshInterval: 30000
           metrics:
             - label: CPU
@@ -91,7 +91,7 @@
           type: prometheusmetric
           url: http://victoriametrics:8428
           username: vmetrics
-          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          password: "{{HOMEPAGE_FILE_VM_PASSWORD}}"
           refreshInterval: 30000
           metrics:
             - label: CPU
@@ -135,7 +135,7 @@
           type: prometheusmetric
           url: http://victoriametrics:8428
           username: vmetrics
-          password: "{{HOMEPAGE_VAR_VM_PASSWORD}}"
+          password: "{{HOMEPAGE_FILE_VM_PASSWORD}}"
           refreshInterval: 30000
           metrics:
             - label: Triggers 24h
@@ -210,7 +210,7 @@
           type: omada
           url: https://omada.mgmt.hummingbirdholler.house
           username: homepage
-          password: "{{HOMEPAGE_VAR_OMADA_PASSWORD}}"
+          password: "{{HOMEPAGE_FILE_OMADA_PASSWORD}}"
           site: Hummingbird Holler
           fields: ["connectedAp", "connectedSwitches", "activeUser", "alerts"]
     - Komodo:
@@ -223,8 +223,8 @@
           type: komodo
           showSummary: true
           url: http://komodo-core-1:9120
-          key: "{{HOMEPAGE_VAR_KOMODO_KEY}}"
-          secret: "{{HOMEPAGE_VAR_KOMODO_SECRET}}"
+          key: "{{HOMEPAGE_FILE_KOMODO_KEY}}"
+          secret: "{{HOMEPAGE_FILE_KOMODO_SECRET}}"
     - Cicada:
         icon: komodo.png
         href: https://cicada.mgmt.hummingbirdholler.house
@@ -272,7 +272,7 @@
         widget:
           type: healthchecks
           url: https://healthchecks.io
-          key: "{{HOMEPAGE_VAR_HEALTHCHECKS_KEY}}"
+          key: "{{HOMEPAGE_FILE_HEALTHCHECKS_KEY}}"
     - NAS:
         - Immich:
             icon: immich.png
