@@ -1,0 +1,12 @@
+# First start only: hands Periphery the device's single-use recovery key, so it
+# can claim the device pre-created in Cicada and generate its own key in keys/.
+# Put the key in ~/docker/cicada-periphery/bootstrap/key, list this file after
+# compose.yaml in the stack for ONE deploy, then remove it from the stack and
+# delete the key file: Periphery refuses to start while CICADA_RECOVERY_KEY_FILE
+# names a missing file, and the key never works twice.
+services:
+  cicada-periphery:
+    volumes:
+      - ${USERDIR:-$HOME}/docker/cicada-periphery/bootstrap:/run/bootstrap:ro
+    environment:
+      CICADA_RECOVERY_KEY_FILE: /run/bootstrap/key

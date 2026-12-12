@@ -12,10 +12,9 @@
 # They go through a socket proxy that only allows container restarts.
 #
 # First start: create the device in Cicada (no key) with its groups and make a
-# recovery key for it. For that one deploy, mount the key file and set
-# CICADA_RECOVERY_KEY_FILE to it; Periphery then generates its own key in keys/
-# and claims the device. The recovery key works once: remove both again, as
-# Periphery refuses to start while the variable names a missing file.
+# recovery key for it. Deploy once with compose.recovery.yaml added after this
+# file (see there); Periphery then generates its own key in keys/ and claims the
+# device. Then drop that file from the stack again: the key works only once.
 services:
   cicada-periphery:
     container_name: cicada-periphery
