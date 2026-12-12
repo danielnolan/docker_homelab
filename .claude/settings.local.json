@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(docker compose:*)",
-      "Bash(docker logs:*)",
-      "WebFetch(domain:blog.maxaller.name)"
-    ]
-  }
-}

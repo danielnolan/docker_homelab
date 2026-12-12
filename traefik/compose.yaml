@@ -23,9 +23,9 @@ services:
       - TZ=${TZ}
     volumes:
       - ${SECRETS_DIR}:/run/secrets:ro
-      - /home/daniel/docker/traefik/data/traefik.yaml:/traefik.yaml:ro
-      - /home/daniel/docker/traefik/data/acme.json:/acme.json
-      - /home/daniel/docker/traefik/data/config.yaml:/config.yaml:ro
+      - ${USERDIR:-$HOME}/docker/traefik/data/traefik.yaml:/traefik.yaml:ro
+      - ${USERDIR:-$HOME}/docker/traefik/data/acme.json:/acme.json
+      - ${USERDIR:-$HOME}/docker/traefik/data/config.yaml:/config.yaml:ro
     labels:
       - "komodo.skip"
       - "traefik.enable=true"

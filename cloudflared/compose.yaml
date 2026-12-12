@@ -5,7 +5,7 @@ services:
     restart: always
     command: tunnel run
     # Only on komodo-webhook, shared with Komodo Core alone. The tunnel's public
-    # hostname (Cloudflare dashboard) sends komodo.hummingbirdholler.house ^/listener/.*
+    # hostname (Cloudflare dashboard) sends komodo.<domain> ^/listener/.*
     # to http://komodo-core-1:9120 and 404s everything else, so a compromised
     # cloudflared can reach Core's port and nothing else on pi-01.
     networks:

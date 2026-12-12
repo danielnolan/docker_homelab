@@ -3,7 +3,8 @@
 # Runs on pi-01 next to Komodo Core. Komodo Core reaches it directly at
 # http://cicada-core:9220 on proxy, so Core's startup doesn't depend on Traefik.
 #
-# Env (set in Komodo, not in git): CICADA_HOST (bare host name), TZ.
+# Env (set in Komodo, not in git): CICADA_HOST (bare host name), CICADA_ADMIN_USER
+# (first admin, created on first start only), TZ.
 # Bootstrap secrets are files in ~/docker/cicada/secrets on pi-01 (not in git,
 # not in Cicada): db_password, database_uri, jwt_secret, admin_password.
 # Data: ~/docker/cicada/{keys,postgres,backups}. keys/Local.ec encrypts every secret:
@@ -34,7 +35,7 @@ services:
       CICADA_DATABASE_URI_FILE: /run/secrets/cicada_database_uri
       CICADA_JWT_SECRET_FILE: /run/secrets/cicada_jwt_secret
       CICADA_LOCAL_AUTH: "true"
-      CICADA_INIT_ADMIN_USERNAME: daniel
+      CICADA_INIT_ADMIN_USERNAME: ${CICADA_ADMIN_USER}
       CICADA_INIT_ADMIN_PASSWORD_FILE: /run/secrets/cicada_admin_password
       CICADA_DISABLE_USER_REGISTRATION: "true"
     secrets:

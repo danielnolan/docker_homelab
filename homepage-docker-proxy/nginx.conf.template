@@ -1,3 +1,5 @@
+# Filled in by the nginx image at start (envsubst of GATE_ALLOW only) into
+# /etc/nginx/generated/nginx.conf. Other $ signs are nginx's and stay as they are.
 worker_processes 1;
 pid /run/nginx.pid;
 events { worker_connections 64; }
@@ -10,8 +12,8 @@ http {
   server {
     listen 2375;
 
-    # pi-01 (Homepage) only.
-    allow 192.168.6.3;    # pi-01 (MGMT VLAN 6)
+    # The Homepage host only (GATE_ALLOW, set in Komodo).
+    allow ${GATE_ALLOW};
     deny all;
 
     # GET /containers/json and GET /containers/<id>/stats, with or without an API version prefix.
