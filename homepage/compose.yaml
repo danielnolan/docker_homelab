@@ -18,8 +18,6 @@ services:
       - HOMEPAGE_FILE_KOMODO_SECRET=/run/secrets/HOMEPAGE_KOMODO_SECRET
       # VictoriaMetrics basic auth (same box), for the prometheusmetric widgets.
       - HOMEPAGE_FILE_VM_PASSWORD=/run/secrets/VM_PASSWORD
-      # Omada controller local Viewer account 'homepage'.
-      - HOMEPAGE_FILE_OMADA_PASSWORD=/run/secrets/HOMEPAGE_OMADA_PASSWORD
       # Healthchecks.io read-only API key.
       - HOMEPAGE_FILE_HEALTHCHECKS_KEY=/run/secrets/HOMEPAGE_HEALTHCHECKS_KEY
       - TZ=${TZ}

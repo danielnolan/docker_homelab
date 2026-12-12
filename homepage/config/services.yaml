@@ -201,17 +201,10 @@
         description: Router, firewall, DNS
     - Omada:
         icon: omada.png
-        # Controller runs natively on its own Pi 4 (not Docker), reached through
-        # pi-01's Traefik (valid *.mgmt cert); :8043 is the controller's self-signed port.
-        href: https://omada.mgmt.hummingbirdholler.house
+        # Link only, no widget: the controller lives in the Network VLAN, which
+        # MGMT (pi-01) has no path into. Its own Traefik on the Pi 4 serves the cert.
+        href: https://omada.network.hummingbirdholler.house
         description: Switches and Wi-Fi
-        widget:
-          type: omada
-          url: https://omada.mgmt.hummingbirdholler.house
-          username: homepage
-          password: "{{HOMEPAGE_FILE_OMADA_PASSWORD}}"
-          site: Hummingbird Holler
-          fields: ["connectedAp", "connectedSwitches", "activeUser", "alerts"]
     - Komodo:
         icon: komodo.png
         href: https://komodo.mgmt.hummingbirdholler.house
