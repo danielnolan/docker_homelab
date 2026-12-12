@@ -2,7 +2,7 @@
 # Data source: VictoriaMetrics (uid bf5qhrxzmk6ioe, "prometheus"). Each rule is an
 # instant query (A) plus a threshold (C); one alert per series (host/disk/etc.).
 # Notifications go to Discord through a webhook of Grafana's own
-# (GRAFANA_DISCORD_WEBHOOK, Komodo secret from 1Password), same channel as Uptime Kuma.
+# (secret file DISCORD_WEBHOOK, see compose.yaml), same channel as Uptime Kuma.
 apiVersion: 1
 
 contactPoints:
@@ -12,7 +12,7 @@ contactPoints:
       - uid: discord-homelab
         type: discord
         settings:
-          url: $GRAFANA_DISCORD_WEBHOOK
+          url: $__file{/run/secrets/DISCORD_WEBHOOK}
           use_discord_username: false
         disableResolveMessage: false
 
