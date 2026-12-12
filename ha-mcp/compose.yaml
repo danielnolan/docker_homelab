@@ -2,7 +2,9 @@ services:
   ha-mcp:
     image: ghcr.io/homeassistant-ai/ha-mcp:latest
     container_name: ha-mcp
-    command: ["ha-mcp-web"]
+    # The image presets HOMEASSISTANT_TOKEN (and _URL) to "", and an existing
+    # variable, even an empty one, beats the dotenv file: drop the empty token.
+    command: ["/bin/sh", "-c", "unset HOMEASSISTANT_TOKEN; exec ha-mcp-web"]
     environment:
       - HOMEASSISTANT_URL=http://host.docker.internal:8123
       # HOMEASSISTANT_TOKEN comes from a dotenv file that this box's Cicada
