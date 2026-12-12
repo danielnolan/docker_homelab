@@ -1,12 +1,14 @@
 # Static entries for things Homepage can't discover from Docker labels.
+# Site-specific values (domains, addresses, Komodo server IDs, title) are
+# {{HOMEPAGE_VAR_*}} placeholders, filled from the stack's env in Komodo.
 # pi-01-only stacks carry homepage.* labels instead. MS-01 services and the shared
 # traefik/backrest stacks are listed here (server + container gives status/stats)
 # so adding them didn't need a container recreate.
 - Servers:
     - ms-01:
         icon: mdi-server
-        href: https://komodo.mgmt.hummingbirdholler.house/servers/6934ebc82a0450cc8aec7d62
-        description: Home automation · 192.168.10.2
+        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_MS01_SERVER_ID}}
+        description: Home automation · {{HOMEPAGE_VAR_MS01_IP}}
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -45,8 +47,8 @@
                   maximumFractionDigits: 0
     - pi-01:
         icon: mdi-raspberry-pi
-        href: https://komodo.mgmt.hummingbirdholler.house/servers/6b0875a6451bf2190cfacdd2
-        description: Komodo, monitoring · 192.168.6.3 (MGMT)
+        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_PI01_SERVER_ID}}
+        description: Komodo, monitoring · {{HOMEPAGE_VAR_PI01_IP}}
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -85,8 +87,8 @@
                   maximumFractionDigits: 0
     - NAS:
         icon: truenas.png
-        href: https://truenas.default.hummingbirdholler.house
-        description: TrueNAS · 192.168.0.110
+        href: https://truenas.{{HOMEPAGE_VAR_NAS_DOMAIN}}
+        description: TrueNAS · {{HOMEPAGE_VAR_NAS_IP}}
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -127,7 +129,7 @@
 - Home Automation:
     - Home Assistant:
         icon: home-assistant.png
-        href: https://homeassistant.servers.hummingbirdholler.house
+        href: https://homeassistant.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Automations and dashboards
         server: ms-01
         container: homeassistant
@@ -168,13 +170,13 @@
                   maximumFractionDigits: 0
     - Z-Wave JS UI:
         icon: z-wave-js-ui.png
-        href: https://zwave-js.servers.hummingbirdholler.house
+        href: https://zwave-js.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Z-Wave network
         server: ms-01
         container: zwave-js
     - Music Assistant:
         icon: music-assistant.png
-        href: https://music-assistant.servers.hummingbirdholler.house
+        href: https://music-assistant.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Speakers and streaming
         server: ms-01
         container: music-assistant-server
@@ -190,24 +192,24 @@
         container: mosquitto
     - Thread Border Router:
         icon: mdi-access-point-network
-        href: http://thread-br.servers.hummingbirdholler.house
-        description: ESP Thread BR · 192.168.10.104
-        siteMonitor: http://thread-br.servers.hummingbirdholler.house/node/state
+        href: http://thread-br.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
+        description: ESP Thread BR · {{HOMEPAGE_VAR_THREAD_BR_IP}}
+        siteMonitor: http://thread-br.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}/node/state
 
 - Infrastructure:
     - Firewalla:
         icon: firewalla.png
-        href: https://dn-kvggxk.firewalla.net
+        href: "{{HOMEPAGE_VAR_FIREWALLA_URL}}"
         description: Router, firewall, DNS
     - Omada:
         icon: omada.png
         # Link only, no widget: the controller lives in the Network VLAN, which
         # MGMT (pi-01) has no path into. Its own Traefik on the Pi 4 serves the cert.
-        href: https://omada.network.hummingbirdholler.house
+        href: https://omada.{{HOMEPAGE_VAR_NETWORK_DOMAIN}}
         description: Switches and Wi-Fi
     - Komodo:
         icon: komodo.png
-        href: https://komodo.mgmt.hummingbirdholler.house
+        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: Stacks and deploys
         server: pi-01
         container: komodo-core-1
@@ -219,7 +221,7 @@
           secret: "{{HOMEPAGE_FILE_KOMODO_SECRET}}"
     - Cicada:
         icon: komodo.png
-        href: https://cicada.mgmt.hummingbirdholler.house
+        href: https://cicada.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: Komodo secrets
         server: pi-01
         container: cicada-core
@@ -232,25 +234,25 @@
 
     - Traefik (ms-01):
         icon: traefik.png
-        href: https://traefik.servers.hummingbirdholler.house
+        href: https://traefik.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Reverse proxy
         server: ms-01
         container: traefik
     - Traefik (pi-01):
         icon: traefik.png
-        href: https://traefik-pi-01.mgmt.hummingbirdholler.house
+        href: https://traefik-pi-01.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: Reverse proxy
         server: pi-01
         container: traefik
     - Backrest (ms-01):
         icon: backrest.png
-        href: https://backrest.servers.hummingbirdholler.house
+        href: https://backrest.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: ms-01 backups
         server: ms-01
         container: backrest
     - Backrest (pi-01):
         icon: backrest.png
-        href: https://backrest-pi-01.mgmt.hummingbirdholler.house
+        href: https://backrest-pi-01.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: pi-01 backups
         server: pi-01
         container: backrest
@@ -268,22 +270,22 @@
     - NAS:
         - Immich:
             icon: immich.png
-            href: https://immich.default.hummingbirdholler.house
+            href: https://immich.{{HOMEPAGE_VAR_NAS_DOMAIN}}
             description: Photos
-            siteMonitor: https://immich.default.hummingbirdholler.house/api/server/ping
+            siteMonitor: https://immich.{{HOMEPAGE_VAR_NAS_DOMAIN}}/api/server/ping
         - Radicale:
             icon: radicale.png
-            href: https://dav.default.hummingbirdholler.house
+            href: https://dav.{{HOMEPAGE_VAR_NAS_DOMAIN}}
             description: Family calendar
-            siteMonitor: https://dav.default.hummingbirdholler.house/.web/
+            siteMonitor: https://dav.{{HOMEPAGE_VAR_NAS_DOMAIN}}/.web/
         - Backrest (NAS):
             icon: backrest.png
-            href: https://backrest.default.hummingbirdholler.house
+            href: https://backrest.{{HOMEPAGE_VAR_NAS_DOMAIN}}
             description: NAS backups
-            siteMonitor: https://backrest.default.hummingbirdholler.house/
+            siteMonitor: https://backrest.{{HOMEPAGE_VAR_NAS_DOMAIN}}/
         - Traefik (NAS):
             icon: traefik.png
-            href: https://traefik.default.hummingbirdholler.house
+            href: https://traefik.{{HOMEPAGE_VAR_NAS_DOMAIN}}
             description: Reverse proxy
             # Dashboard asks for a login (401), which Homepage counts as up.
-            siteMonitor: https://traefik.default.hummingbirdholler.house/
+            siteMonitor: https://traefik.{{HOMEPAGE_VAR_NAS_DOMAIN}}/

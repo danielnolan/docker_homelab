@@ -1,6 +1,6 @@
 - greeting:
     text_size: xl
-    text: Hummingbird Holler
+    text: "{{HOMEPAGE_VAR_TITLE}}"
 - datetime:
     text_size: md
     format:
