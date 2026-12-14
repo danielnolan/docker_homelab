@@ -1,0 +1,10 @@
+# Override for the box that runs VictoriaLogs: publish Traefik's `log-agents`
+# entrypoint (:9444), the one way other hosts' Vector reaches VictoriaLogs.
+# Only that box's Traefik stack lists this file. Its only router
+# (victorialogs-insert) routes /insert/ and carries the log-agent-allow
+# allowlist. The entrypoint and the allowlist live in that box's
+# ~/docker/traefik/data/traefik.yaml and config.yaml (not in git).
+services:
+  traefik:
+    ports:
+      - 9444:9444

@@ -1,0 +1,55 @@
+# VictoriaLogs: the log store for every host. Runs on pi-01 only.
+#
+# Vector on each host (vector/compose.yaml) ships Docker container logs and the
+# systemd journal here. On pi-01 it uses the proxy network (http://victorialogs:9428).
+# Other hosts come through Traefik's `log-agents` entrypoint (:9444, published by
+# traefik/compose.log-agents.yaml), whose router routes /insert/ only and admits
+# only the log-agent-allow allowlist (in that box's ~/docker/traefik/data/config.yaml,
+# not in git).
+#
+# VictoriaLogs has no login here. The UI router (admin-allow) can't reach /insert/
+# or /internal/, and the ingestion router can reach /insert/ only.
+#
+# Komodo env: VLOGS_HOST (UI + ingestion host name), TZ.
+services:
+  victorialogs:
+    container_name: victorialogs
+    image: victoriametrics/victoria-logs:v1.56.0
+    command:
+      - "-storageDataPath=/vlogs"
+      - "-httpListenAddr=:9428"
+      # Whichever limit is hit first drops the oldest days.
+      - "-retentionPeriod=90d"
+      - "-retention.maxDiskSpaceUsageBytes=50GiB"
+    volumes:
+      - ${USERDIR:-$HOME}/docker/victorialogs:/vlogs
+    environment:
+      - TZ=${TZ}
+    restart: always
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.victorialogs.loadbalancer.server.port=9428"
+      # UI and queries: admin IPs only, no ingestion or admin endpoints.
+      - "traefik.http.routers.victorialogs.entrypoints=websecure"
+      - "traefik.http.routers.victorialogs.tls=true"
+      - "traefik.http.routers.victorialogs.rule=Host(`${VLOGS_HOST}`) && !PathPrefix(`/insert/`) && !PathPrefix(`/internal/`)"
+      - "traefik.http.routers.victorialogs.middlewares=admin-allow@file"
+      - "traefik.http.routers.victorialogs.service=victorialogs"
+      # Ingestion from other hosts' Vector: :9444, /insert/ only, log-agent-allow IPs only.
+      - "traefik.http.routers.victorialogs-insert.entrypoints=log-agents"
+      - "traefik.http.routers.victorialogs-insert.tls=true"
+      - "traefik.http.routers.victorialogs-insert.rule=Host(`${VLOGS_HOST}`) && PathPrefix(`/insert/`)"
+      - "traefik.http.routers.victorialogs-insert.middlewares=log-agent-allow@file"
+      - "traefik.http.routers.victorialogs-insert.service=victorialogs"
+      - "homepage.group=Monitoring"
+      - "homepage.name=VictoriaLogs"
+      - "homepage.icon=victoriametrics.png"
+      - "homepage.href=https://${VLOGS_HOST}/select/vmui/"
+      - "homepage.description=Log store"
+      - "homepage.weight=45"
+
+networks:
+  proxy:
+    external: true

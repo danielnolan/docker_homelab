@@ -10,9 +10,9 @@ The stacks run on two Docker hosts:
 
 - **ms-01**: home automation (Home Assistant, Z-Wave JS, Matter, Music Assistant, Mosquitto).
 - **pi-01**: management and monitoring (Komodo Core, Cicada, Grafana, VictoriaMetrics,
-  vmagent, Uptime Kuma, Homepage).
+  vmagent, VictoriaLogs, Uptime Kuma, Homepage).
 
-Some stacks (traefik, backrest, heartbeat, host-metrics, cicada-periphery) run on both
+Some stacks (traefik, backrest, heartbeat, host-metrics, vector, cicada-periphery) run on both
 hosts as separate Komodo stacks using the same folder, such as `traefik` and `traefik-pi-01`.
 The stack's comments say which host it belongs on.
 

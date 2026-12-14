@@ -7,6 +7,8 @@ services:
       - ${USERDIR:-$HOME}/docker/grafana:/var/lib/grafana
       # Alert rules, Discord contact point and policy, from git.
       - ./provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      # Data sources from git (VictoriaLogs).
+      - ./provisioning/datasources:/etc/grafana/provisioning/datasources:ro
       # Secret files (ADMIN_PASSWORD, DISCORD_WEBHOOK), one file per secret.
       - ${SECRETS_DIR}:/run/secrets:ro
     environment:
@@ -15,6 +17,8 @@ services:
       # grafana cli admin reset-admin-password.
       - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/ADMIN_PASSWORD
       - GF_INSTALL_PLUGINS=
+      # Installed before provisioning runs, so the VictoriaLogs data source loads.
+      - GF_PLUGINS_PREINSTALL_SYNC=victoriametrics-logs-datasource
       - TZ=${TZ}
     restart: always
     networks:
