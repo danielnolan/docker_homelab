@@ -19,19 +19,18 @@
 services:
   autokuma:
     container_name: autokuma
-    image: ghcr.io/bigboot/autokuma:2
-    # 2.0.0 can't read settings from files, so the password goes into the process
-    # env here instead of the container's (keeps it out of `docker inspect`).
-    # Cicada's hook restarts the container when the password changes.
-    command:
-      - sh
-      - -c
-      - 'p=$$(cat /run/secrets/KUMA_PASSWORD) || exit 1; export AUTOKUMA__KUMA__PASSWORD="$$p"; exec autokuma'
+    # A release candidate on purpose: 2.0.0 never logs in again after Uptime Kuma
+    # restarts (every sync fails with "You are not logged in" until AutoKuma itself
+    # is restarted). 2.1.0-rc.1 fixed that and added the "@/file" setting syntax.
+    # Move to 2.1.x once it's final.
+    image: ghcr.io/bigboot/autokuma:2.1.0-rc.2
     depends_on:
       - socket-proxy
     environment:
       AUTOKUMA__KUMA__URL: http://uptime-kuma:3001
       AUTOKUMA__KUMA__USERNAME: ${KUMA_USERNAME}
+      # Read from the file at start; Cicada's hook restarts the container on change.
+      AUTOKUMA__KUMA__PASSWORD: "@/run/secrets/KUMA_PASSWORD"
       AUTOKUMA__DOCKER__HOSTS: ${DOCKER_HOSTS}
       # Settings for every monitor unless its labels say otherwise; these match the
       # hand-made monitors. notification_name_list only knows notifications that
