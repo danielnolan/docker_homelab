@@ -1,0 +1,77 @@
+# AutoKuma (https://github.com/BigBoot/AutoKuma): creates Uptime Kuma monitors from
+# container labels, so a stack is monitored as soon as it is deployed. Runs on pi-01,
+# next to Uptime Kuma (uptime-kuma/compose.yaml).
+#
+# A label set like this on any container makes one monitor, id "grafana":
+#   - "kuma.grafana.http.name=Grafana - PI-01"
+#   - "kuma.grafana.http.url=https://${GRAFANA_HOST}/api/health"
+# Removing the labels (or the stack) deletes the monitor after a 60 s grace period.
+# AutoKuma only touches monitors it created (tracked in /data); hand-made monitors
+# stay as they are. It can't add monitors to a status page: do that by hand.
+#
+# Komodo env:
+#   KUMA_USERNAME           Uptime Kuma login (Kuma has a single user)
+#   KUMA_NOTIFICATION_ID    id of the Kuma notification every monitor alerts through
+#   DOCKER_HOSTS            Docker APIs to read labels from, ';'-separated;
+#                           this host: tcp://autokuma-socket-proxy:2375
+#   SECRETS_DIR             /run/cicada/autokuma (Cicada file KUMA_PASSWORD)
+#   TZ
+services:
+  autokuma:
+    container_name: autokuma
+    image: ghcr.io/bigboot/autokuma:2
+    # 2.0.0 can't read settings from files, so the password goes into the process
+    # env here instead of the container's (keeps it out of `docker inspect`).
+    # Cicada's hook restarts the container when the password changes.
+    command:
+      - sh
+      - -c
+      - 'p=$$(cat /run/secrets/KUMA_PASSWORD) || exit 1; export AUTOKUMA__KUMA__PASSWORD="$$p"; exec autokuma'
+    depends_on:
+      - socket-proxy
+    environment:
+      AUTOKUMA__KUMA__URL: http://uptime-kuma:3001
+      AUTOKUMA__KUMA__USERNAME: ${KUMA_USERNAME}
+      AUTOKUMA__DOCKER__HOSTS: ${DOCKER_HOSTS}
+      # Settings for every monitor unless its labels say otherwise; these match the
+      # hand-made monitors. notification_name_list only knows notifications that
+      # AutoKuma created, so the existing one is attached by id.
+      AUTOKUMA__DEFAULT_SETTINGS: |-
+        *.interval: 60
+        *.max_retries: 2
+        *.retry_interval: 60
+        *.notification_id_list: {"${KUMA_NOTIFICATION_ID}": true}
+      TZ: ${TZ}
+    volumes:
+      # AutoKuma's own DB of the monitors it manages: losing it orphans them.
+      - ${USERDIR:-$HOME}/docker/autokuma:/data
+      - ${SECRETS_DIR}:/run/secrets:ro
+    restart: always
+    networks:
+      - proxy
+      - autokuma-docker
+
+  # Read-only Docker API: AutoKuma only lists containers (GET /info, /containers/json).
+  socket-proxy:
+    container_name: autokuma-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - INFO=1
+      - POST=0
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - autokuma-docker
+
+networks:
+  proxy:
+    external: true
+  # Internal: only AutoKuma can reach the socket proxy.
+  autokuma-docker:
+    internal: true
