@@ -44,6 +44,8 @@ services:
     image: lscr.io/linuxserver/socket-proxy:latest
     environment:
       - CONTAINERS=1
+      # /containers/<id>/logs is denied unless allowed on its own.
+      - ALLOW_LOGS=1
       - INFO=1
       - POST=0
       - TZ=${TZ}
