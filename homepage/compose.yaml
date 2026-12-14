@@ -49,6 +49,9 @@ services:
       - "traefik.http.routers.homepage.middlewares=admin-allow@file"
       - "traefik.http.services.homepage.loadbalancer.server.port=3000"
       - "traefik.docker.network=proxy"
+      # Uptime Kuma monitor, created by AutoKuma (autokuma/compose.yaml).
+      - "kuma.homepage.http.name=Homepage - PI-01"
+      - "kuma.homepage.http.url=https://${HOMEPAGE_HOST}/api/healthcheck"
 
   # Read-only Docker API for Homepage: container list/inspect/stats only.
   socket-proxy:
