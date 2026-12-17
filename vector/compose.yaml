@@ -13,7 +13,7 @@
 services:
   vector:
     container_name: vector
-    image: timberio/vector:0.63.0-debian
+    image: timberio/vector:0.64.0-debian
     # Docker log lines take Vector's host name as `host`.
     hostname: ${LOG_HOST}
     command: ["--config", "/etc/vector/vector.yaml"]
