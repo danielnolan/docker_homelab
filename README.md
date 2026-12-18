@@ -6,14 +6,14 @@ site. Host names, domains, addresses and secrets live outside git.
 
 ## Hosts
 
-The stacks run on two Docker hosts:
+The stacks are split across two Docker hosts by role:
 
-- **ms-01**: home automation (Home Assistant, Z-Wave JS, Matter, Music Assistant, Mosquitto).
-- **pi-01**: management and monitoring (Komodo Core, Cicada, Grafana, VictoriaMetrics,
-  vmagent, VictoriaLogs, Uptime Kuma, Homepage).
+- **Home automation host**: Home Assistant, Z-Wave JS, Matter, Music Assistant, Mosquitto.
+- **Management host**: Komodo Core, Cicada, Grafana, VictoriaMetrics, vmagent,
+  VictoriaLogs, Uptime Kuma, Homepage.
 
 Some stacks (traefik, backrest, heartbeat, host-metrics, vector, cicada-periphery) run on both
-hosts as separate Komodo stacks using the same folder, such as `traefik` and `traefik-pi-01`.
+hosts as separate Komodo stacks using the same folder, such as `traefik` and `traefik-<host>`.
 The stack's comments say which host it belongs on.
 
 ## Conventions
@@ -25,8 +25,8 @@ needs. Homepage's config files use `{{HOMEPAGE_VAR_*}}` placeholders, filled the
 through the stack's env.
 
 **Secrets are files from [Cicada](https://docs.mogh.tech/cicada).** Cicada Core runs on
-pi-01. A Cicada Periphery agent on each host writes each stack's secrets to a tmpfs folder,
-`/run/cicada/<stack>`. The stack mounts it read-only:
+the management host. A Cicada Periphery agent on each host writes each stack's secrets to
+a tmpfs folder, `/run/cicada/<stack>`. The stack mounts it read-only:
 
 ```yaml
 volumes:
