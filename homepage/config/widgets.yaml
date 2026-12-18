@@ -1,0 +1,8 @@
+- greeting:
+    text_size: xl
+    text: "{{HOMEPAGE_VAR_TITLE}}"
+- datetime:
+    text_size: md
+    format:
+      dateStyle: long
+      timeStyle: short

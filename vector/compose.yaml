@@ -1,0 +1,66 @@
+# Vector: ships this host's Docker container logs and systemd journal to
+# VictoriaLogs (victorialogs/compose.yaml, on the management host). One Komodo stack per server
+# (`vector`, `vector-<host>`), same folder, project "vector".
+#
+# Komodo env:
+#   LOG_HOST   the host name shown on every log line (e.g. the machine name).
+#   VLOGS_URL  VictoriaLogs host: http://victorialogs:9428 (proxy network)
+#              other hosts: https://<VictoriaLogs host>:9444 (Traefik log-agents)
+#   TZ
+#
+# Needs a persistent journal (/var/log/journal). On Raspberry Pi OS that takes a
+# journald drop-in with Storage=persistent, because the OS ships Storage=volatile.
+services:
+  vector:
+    container_name: vector
+    image: timberio/vector:0.64.0-debian
+    # Docker log lines take Vector's host name as `host`.
+    hostname: ${LOG_HOST}
+    command: ["--config", "/etc/vector/vector.yaml"]
+    depends_on:
+      - socket-proxy
+    environment:
+      - VLOGS_URL=${VLOGS_URL}
+      # vector.yaml takes VLOGS_URL from here (the domain stays out of git). Vector
+      # turns ${VAR} interpolation off by default since it could leak env secrets
+      # into config; this container's env holds none.
+      - VECTOR_DANGEROUSLY_ALLOW_ENV_VAR_INTERPOLATION=true
+      - DOCKER_HOST=tcp://vector-socket-proxy:2375
+      - TZ=${TZ}
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+      # Checkpoints and the disk buffer, which holds logs while VictoriaLogs is unreachable.
+      - ${USERDIR:-$HOME}/docker/vector:/var/lib/vector
+      - /var/log/journal:/var/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+    restart: always
+    networks:
+      - proxy
+      - vector-docker
+
+  # Read-only Docker API: list, inspect, events and logs only (POST=0).
+  socket-proxy:
+    container_name: vector-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      # /containers/<id>/logs is denied unless allowed on its own.
+      - ALLOW_LOGS=1
+      - INFO=1
+      - POST=0
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - vector-docker
+
+networks:
+  proxy:
+    external: true
+  # Internal: only Vector can reach the socket proxy.
+  vector-docker:
+    internal: true

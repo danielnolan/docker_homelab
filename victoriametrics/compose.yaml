@@ -1,0 +1,38 @@
+services:
+  victoriametrics:
+    container_name: victoriametrics
+    image: victoriametrics/victoria-metrics:v1.158.0
+    volumes:
+      - ${USERDIR:-$HOME}/docker/victoriametrics/data:/victoria-metrics-data
+      # Secret files (VM_PASSWORD), one file per secret. Read at startup.
+      - ${SECRETS_DIR}:/run/secrets:ro
+    command:
+      - "--storageDataPath=/victoria-metrics-data"
+      - "--httpListenAddr=:8428"
+      - "--retentionPeriod=100y"
+      - "--httpAuth.username=${VM_USERNAME}"
+      - "--httpAuth.password=file:///run/secrets/VM_PASSWORD"
+    restart: always
+    environment:
+      - TZ=${TZ}
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.victoriametrics.entrypoints=websecure"
+      - "traefik.http.routers.victoriametrics.tls=true"
+      - "traefik.http.routers.victoriametrics.rule=Host(`${VICTORIA_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      - "traefik.http.routers.victoriametrics.middlewares=admin-allow@file"
+      - "traefik.http.services.victoriametrics.loadbalancer.server.port=8428"
+      - "homepage.group=Monitoring"
+      - "homepage.name=VictoriaMetrics"
+      - "homepage.icon=victoriametrics.png"
+      - "homepage.href=https://${VICTORIA_HOST}"
+      - "homepage.description=Metrics store"
+      - "homepage.weight=40"
+
+networks:
+  proxy:
+    external: true
+

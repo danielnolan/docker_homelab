@@ -1,0 +1,77 @@
+services:
+  homepage:
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:v2
+    # Config lives in git (./config) and is mounted read-only; logs go to stdout.
+    volumes:
+      - ./config:/app/config:ro
+      # Secret files, one per secret.
+      - ${SECRETS_DIR}:/run/secrets:ro
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - LOG_TARGETS=stdout
+      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_HOST}
+      # Secrets come from files in SECRETS_DIR; services.yaml reads them as
+      # {{HOMEPAGE_FILE_*}}.
+      - HOMEPAGE_FILE_KOMODO_KEY=/run/secrets/HOMEPAGE_KOMODO_KEY
+      - HOMEPAGE_FILE_KOMODO_SECRET=/run/secrets/HOMEPAGE_KOMODO_SECRET
+      # VictoriaMetrics basic auth (same box), for the prometheusmetric widgets.
+      - HOMEPAGE_FILE_VM_PASSWORD=/run/secrets/VM_PASSWORD
+      # Healthchecks.io read-only API key.
+      - HOMEPAGE_FILE_HEALTHCHECKS_KEY=/run/secrets/HOMEPAGE_HEALTHCHECKS_KEY
+      # Site-specific values for the {{HOMEPAGE_VAR_*}} placeholders in ./config.
+      - HOMEPAGE_VAR_TITLE=${HOMEPAGE_VAR_TITLE}
+      - HOMEPAGE_VAR_MGMT_DOMAIN=${HOMEPAGE_VAR_MGMT_DOMAIN}
+      - HOMEPAGE_VAR_SERVERS_DOMAIN=${HOMEPAGE_VAR_SERVERS_DOMAIN}
+      - HOMEPAGE_VAR_NAS_DOMAIN=${HOMEPAGE_VAR_NAS_DOMAIN}
+      - HOMEPAGE_VAR_NETWORK_DOMAIN=${HOMEPAGE_VAR_NETWORK_DOMAIN}
+      - HOMEPAGE_VAR_AUTOMATION_IP=${HOMEPAGE_VAR_AUTOMATION_IP}
+      - HOMEPAGE_VAR_MGMT_IP=${HOMEPAGE_VAR_MGMT_IP}
+      - HOMEPAGE_VAR_NAS_IP=${HOMEPAGE_VAR_NAS_IP}
+      - HOMEPAGE_VAR_THREAD_BR_IP=${HOMEPAGE_VAR_THREAD_BR_IP}
+      - HOMEPAGE_VAR_AUTOMATION_SERVER_ID=${HOMEPAGE_VAR_AUTOMATION_SERVER_ID}
+      - HOMEPAGE_VAR_MGMT_SERVER_ID=${HOMEPAGE_VAR_MGMT_SERVER_ID}
+      - HOMEPAGE_VAR_AUTOMATION_HOST=${HOMEPAGE_VAR_AUTOMATION_HOST}
+      - HOMEPAGE_VAR_MGMT_HOST=${HOMEPAGE_VAR_MGMT_HOST}
+      - HOMEPAGE_VAR_FIREWALLA_URL=${HOMEPAGE_VAR_FIREWALLA_URL}
+      - TZ=${TZ}
+    restart: always
+    depends_on:
+      - socket-proxy
+    networks:
+      - proxy
+      - homepage-docker
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.homepage.entrypoints=websecure"
+      - "traefik.http.routers.homepage.tls=true"
+      - "traefik.http.routers.homepage.rule=Host(`${HOMEPAGE_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      - "traefik.http.routers.homepage.middlewares=admin-allow@file"
+      - "traefik.http.services.homepage.loadbalancer.server.port=3000"
+      - "traefik.docker.network=proxy"
+
+  # Read-only Docker API for Homepage: container list/inspect/stats only.
+  socket-proxy:
+    container_name: homepage-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - POST=0
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - homepage-docker
+
+networks:
+  proxy:
+    external: true
+  # Internal: only Homepage can reach the socket proxy.
+  homepage-docker:
+    internal: true

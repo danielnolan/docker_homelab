@@ -1,0 +1,17 @@
+services:
+  mosquitto:
+    user: 1000:989
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    environment:
+      - TZ=${TZ}
+    restart: always
+    # Not on proxy: the only client is Home Assistant (host network) via the
+    # loopback ports below; zwave-js has MQTT disabled.
+    ports:
+      - 127.0.0.1:1883:1883
+      - 127.0.0.1:9001:9001
+    volumes:
+      - ${USERDIR:-$HOME}/docker/mosquitto:/mosquitto
+      - ${USERDIR:-$HOME}/docker/mosquitto/data:/mosquitto/data
+      - ${USERDIR:-$HOME}/docker/mosquitto/log:/mosquitto/log

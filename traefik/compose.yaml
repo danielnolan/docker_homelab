@@ -1,0 +1,73 @@
+services:
+  traefik:
+    # Major pinned (as on the NAS) so a Traefik v4 never arrives with a routine deploy.
+    image: traefik:v3
+    container_name: traefik
+    restart: always
+    depends_on:
+      - socket-proxy
+    networks:
+      proxy:
+        ipv4_address: 172.20.0.20
+      traefik-docker: {}
+    ports:
+      - 80:80
+      - 443:443
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Secrets are files from this box's Cicada Periphery (SECRETS_DIR, set in
+      # Komodo: /run/cicada/traefik), read when Traefik starts; Periphery
+      # restarts Traefik when one changes.
+      - CF_DNS_API_TOKEN_FILE=/run/secrets/CF_DNS_API_TOKEN
+      - TZ=${TZ}
+    volumes:
+      - ${SECRETS_DIR}:/run/secrets:ro
+      - ${USERDIR:-$HOME}/docker/traefik/data/traefik.yaml:/traefik.yaml:ro
+      - ${USERDIR:-$HOME}/docker/traefik/data/acme.json:/acme.json
+      - ${USERDIR:-$HOME}/docker/traefik/data/config.yaml:/config.yaml:ro
+    labels:
+      - "komodo.skip"
+      - "traefik.enable=true"
+      - "traefik.http.routers.traefik.rule=Host(`${TRAEFIK_HOST}`)"
+      # htpasswd lines (user:hash, plain $ signs, no compose escaping).
+      - "traefik.http.middlewares.traefik-auth.basicauth.usersfile=/run/secrets/TRAEFIK_CREDENTIALS"
+      - "traefik.http.routers.traefik.entrypoints=websecure"
+      # admin-allow: IP allowlist from ~/docker/traefik/data/config.yaml (not in git), then the login.
+      - "traefik.http.routers.traefik.middlewares=admin-allow@file,traefik-auth"
+      - "traefik.http.routers.traefik.tls=true"
+      - "traefik.http.routers.traefik.tls.certresolver=cloudflare"
+      - "traefik.http.routers.traefik.tls.domains[0].main=${CERT_DOMAIN}"
+      - "traefik.http.routers.traefik.tls.domains[0].sans=*.${CERT_DOMAIN}"
+      - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.docker.network=proxy"
+
+  # Read-only Docker API for Traefik's Docker provider: list, inspect and
+  # events only (POST=0: no create, exec, start or stop). traefik.yaml on each
+  # box points its endpoint at tcp://traefik-socket-proxy:2375.
+  socket-proxy:
+    container_name: traefik-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - POST=0
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - traefik-docker
+
+networks:
+  # Shared by Traefik and the services it routes to. Created by hand on each box, with a
+  # fixed subnet because Traefik's address (172.20.0.20) and the gateway (172.20.0.1) are
+  # pinned in compose files and ~/docker/traefik/data/config.yaml:
+  #   docker network create --subnet 172.20.0.0/16 --gateway 172.20.0.1 proxy
+  proxy:
+    external: true
+  # Internal: only Traefik can reach the socket proxy.
+  traefik-docker:
+    internal: true

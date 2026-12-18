@@ -1,0 +1,10 @@
+# Docker hosts Homepage reads container status and homepage.* labels from.
+# Keys are host names from HOMEPAGE_VAR_*_HOST; services.yaml refers to them as `server:`.
+"{{HOMEPAGE_VAR_MGMT_HOST}}":
+  host: homepage-socket-proxy
+  port: 2375
+# Home automation host: nginx gate (stack homepage-docker-proxy) in front of a read-only socket proxy;
+# accepts the management host only, list + stats only.
+"{{HOMEPAGE_VAR_AUTOMATION_HOST}}":
+  host: "{{HOMEPAGE_VAR_AUTOMATION_IP}}"
+  port: 2375

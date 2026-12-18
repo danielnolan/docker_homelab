@@ -1,0 +1,43 @@
+services:
+  grafana:
+    container_name: grafana
+    user: 1000:989
+    image: grafana/grafana:13.4
+    volumes:
+      - ${USERDIR:-$HOME}/docker/grafana:/var/lib/grafana
+      # Alert rules, Discord contact point and policy, from git.
+      - ./provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      # Data sources from git (VictoriaLogs).
+      - ./provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      # Secret files (ADMIN_PASSWORD, DISCORD_WEBHOOK), one file per secret.
+      - ${SECRETS_DIR}:/run/secrets:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER}
+      # Only used when Grafana creates its database; later changes need
+      # grafana cli admin reset-admin-password.
+      - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/ADMIN_PASSWORD
+      - GF_INSTALL_PLUGINS=
+      # Installed before provisioning runs, so the VictoriaLogs data source loads.
+      - GF_PLUGINS_PREINSTALL_SYNC=victoriametrics-logs-datasource
+      - TZ=${TZ}
+    restart: always
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.grafana.entrypoints=websecure"
+      - "traefik.http.routers.grafana.tls=true"
+      - "traefik.http.routers.grafana.rule=Host(`${GF_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      - "traefik.http.routers.grafana.middlewares=admin-allow@file"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+      - "homepage.group=Monitoring"
+      - "homepage.name=Grafana"
+      - "homepage.icon=grafana.png"
+      - "homepage.href=https://${GF_HOST}"
+      - "homepage.description=Dashboards"
+      - "homepage.weight=30"
+
+networks:
+  proxy:
+    external: true

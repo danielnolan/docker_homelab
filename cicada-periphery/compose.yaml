@@ -1,0 +1,62 @@
+# Cicada Periphery: delivers secrets from Cicada (https://docs.mogh.tech/cicada)
+# to this host as files on a tmpfs, one file per secret, under /run/cicada.
+# Stacks mount their folder and read the files (Docker-secrets style, *_FILE).
+#
+# Env (set in Komodo, not in git):
+#   CICADA_ADDRESS       address of Cicada Core, reachable from this host
+#   CICADA_ENVIRONMENTS  mount specs, ';'-separated, eg. "app|uid=1000|local=app"
+#   CICADA_HOOKS         restart hooks, ';'-separated, eg. "app|container=app"
+#
+# Hooks restart a container when its secrets change, and after a reboot when
+# it started before the first sync (Docker ignores cross-stack ordering).
+# They go through a socket proxy that only allows container restarts.
+#
+# First start: create the device in Cicada (no key) with its groups and make a
+# recovery key for it. Deploy once with compose.recovery.yaml added after this
+# file (see there); Periphery then generates its own key in keys/ and claims the
+# device. Then drop that file from the stack again: the key works only once.
+services:
+  cicada-periphery:
+    container_name: cicada-periphery
+    image: ghcr.io/moghtech/cicada-periphery:1
+    restart: unless-stopped
+    volumes:
+      - ${USERDIR:-$HOME}/docker/cicada-periphery/keys:/config/keys
+      # /run is a tmpfs on the host, so no extra privileges are needed.
+      - /run/cicada:/run/cicada
+    environment:
+      CICADA_ADDRESS: ${CICADA_ADDRESS}
+      CICADA_ENVIRONMENTS: ${CICADA_ENVIRONMENTS}
+      CICADA_HOOKS: ${CICADA_HOOKS}
+      CICADA_CONTAINER_HOST: tcp://cicada-socket-proxy:2375
+    depends_on:
+      - socket-proxy
+    networks:
+      - proxy
+      - cicada-docker
+
+  # Docker API for the hooks. ALLOW_RESTARTS alone covers restarts on change;
+  # CONTAINERS lets Periphery see a container's start time, to restart one that
+  # started before the first sync. With POST it also allows creating containers
+  # (Cicada's docs note this), so only the agent can reach it (internal network).
+  socket-proxy:
+    container_name: cicada-socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - POST=1
+      - ALLOW_RESTARTS=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    restart: always
+    networks:
+      - cicada-docker
+
+networks:
+  proxy:
+    external: true
+  cicada-docker:
+    internal: true

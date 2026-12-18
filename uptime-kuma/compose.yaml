@@ -1,0 +1,32 @@
+services:
+  uptime-kuma:
+    container_name: uptime-kuma
+    image: louislam/uptime-kuma:2
+    volumes:
+      - ${USERDIR:-$HOME}/docker/uptime-kuma:/app/data
+    environment:
+      - TZ=${TZ}
+    restart: always
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.uptime-kuma.entrypoints=websecure"
+      - "traefik.http.routers.uptime-kuma.tls=true"
+      - "traefik.http.routers.uptime-kuma.rule=Host(`${KUMA_HOST}`)"
+      # IP allowlist, defined per box in ~/docker/traefik/data/config.yaml (not in git).
+      - "traefik.http.routers.uptime-kuma.middlewares=admin-allow@file"
+      - "traefik.http.services.uptime-kuma.loadbalancer.server.port=3001"
+      - "homepage.group=Monitoring"
+      - "homepage.name=Uptime Kuma"
+      - "homepage.icon=uptime-kuma.png"
+      - "homepage.href=https://${KUMA_HOST}"
+      - "homepage.description=Uptime checks"
+      - "homepage.weight=10"
+      - "homepage.widget.type=uptimekuma"
+      - "homepage.widget.url=http://uptime-kuma:3001"
+      - "homepage.widget.slug=homelab"
+
+networks:
+  proxy:
+    external: true

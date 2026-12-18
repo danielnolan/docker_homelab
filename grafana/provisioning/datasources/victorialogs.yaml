@@ -1,0 +1,12 @@
+# VictoriaLogs data source, provisioned from git. Plugin installed by
+# GF_PLUGINS_PREINSTALL_SYNC in compose.yaml. Grafana reaches VictoriaLogs over
+# the proxy network on the management host. VictoriaMetrics is still a UI-made data source.
+apiVersion: 1
+
+datasources:
+  - name: VictoriaLogs
+    uid: victorialogs
+    type: victoriametrics-logs-datasource
+    access: proxy
+    url: http://victorialogs:9428
+    editable: false

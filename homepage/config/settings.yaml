@@ -1,0 +1,26 @@
+title: "{{HOMEPAGE_VAR_TITLE}}"
+description: Homelab
+theme: dark
+color: stone
+headerStyle: boxed
+statusStyle: dot
+hideVersion: true
+useEqualHeights: true
+cardBlur: md
+target: _blank
+# Servers is a row of cards; the other three groups are columns (three fit at
+# laptop width, so a fourth column group would wrap full-width). NAS is nested
+# under Monitoring for that reason. Order inside Monitoring comes from weights.
+layout:
+  Servers:
+    icon: mdi-server-network
+    style: row
+    columns: 3
+  Home Automation:
+    icon: mdi-home-automation
+  Infrastructure:
+    icon: mdi-lan
+  Monitoring:
+    icon: mdi-chart-line
+    NAS:
+      icon: mdi-nas

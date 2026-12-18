@@ -1,0 +1,29 @@
+# Filled in by the nginx image at start (envsubst of GATE_ALLOW only) into
+# /etc/nginx/generated/nginx.conf. Other $ signs are nginx's and stay as they are.
+worker_processes 1;
+pid /run/nginx.pid;
+events { worker_connections 64; }
+
+http {
+  access_log /dev/stdout;
+  error_log /dev/stderr warn;
+  server_tokens off;
+
+  server {
+    listen 2375;
+
+    # The Homepage host only (GATE_ALLOW, set in Komodo).
+    allow ${GATE_ALLOW};
+    deny all;
+
+    # GET /containers/json and GET /containers/<id>/stats, with or without an API version prefix.
+    location ~ ^/(v[0-9.]+/)?containers/(json|[A-Za-z0-9_.-]+/stats)$ {
+      limit_except GET { deny all; }
+      proxy_pass http://homepage-socket-proxy:2375;
+      proxy_http_version 1.1;
+      proxy_read_timeout 30s;
+    }
+
+    location / { return 403; }
+  }
+}

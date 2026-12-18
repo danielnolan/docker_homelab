@@ -1,0 +1,67 @@
+# Vector pipeline: Docker logs + journal -> VictoriaLogs. ${VLOGS_URL} comes from compose.
+# Every record is trimmed to a few fields. Log streams are host + source + service.
+data_dir: /var/lib/vector
+
+sources:
+  docker:
+    type: docker_logs
+    # Its own warnings would come back as new log lines.
+    exclude_containers: [vector]
+
+  journal:
+    type: journald
+    journal_directory: /var/log/journal
+    # First start: from now on, not the whole journal history. After that the
+    # checkpoint in data_dir picks up where it left off.
+    since_now: true
+
+transforms:
+  docker_fields:
+    type: remap
+    inputs: [docker]
+    source: |
+      . = {
+        "timestamp": .timestamp,
+        "message": .message,
+        "host": .host,
+        "source": "docker",
+        "service": .container_name,
+        "image": .image,
+        "stream": .stream,
+        "compose_project": .label."com.docker.compose.project",
+      }
+
+  journal_fields:
+    type: remap
+    inputs: [journal]
+    source: |
+      . = {
+        "timestamp": .timestamp,
+        "message": .message,
+        "host": .host,
+        "source": "journald",
+        "service": .SYSLOG_IDENTIFIER || ._COMM || "unknown",
+        "unit": ._SYSTEMD_UNIT,
+        "priority": .PRIORITY,
+        "pid": ._PID,
+      }
+
+sinks:
+  victorialogs:
+    type: elasticsearch
+    inputs: [docker_fields, journal_fields]
+    endpoints: ["${VLOGS_URL}/insert/elasticsearch/"]
+    mode: bulk
+    api_version: v8
+    compression: gzip
+    healthcheck:
+      enabled: false
+    query:
+      _msg_field: message
+      _time_field: timestamp
+      _stream_fields: host,source,service
+    # Survives restarts and holds logs while VictoriaLogs is down.
+    buffer:
+      type: disk
+      max_size: 1073741824  # 1 GiB
+      when_full: block
