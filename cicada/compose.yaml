@@ -1,11 +1,11 @@
 # Cicada: self-hosted secrets manager (https://docs.mogh.tech/cicada), source of
 # Komodo Core's config secrets (Core loads cicada://komodo/core.config.toml).
-# Runs on pi-01 next to Komodo Core. Komodo Core reaches it directly at
+# Runs on the management host next to Komodo Core. Komodo Core reaches it directly at
 # http://cicada-core:9220 on proxy, so Core's startup doesn't depend on Traefik.
 #
 # Env (set in Komodo, not in git): CICADA_HOST (bare host name), CICADA_ADMIN_USER
 # (first admin, created on first start only), TZ.
-# Bootstrap secrets are files in ~/docker/cicada/secrets on pi-01 (not in git,
+# Bootstrap secrets are files in ~/docker/cicada/secrets on the host (not in git,
 # not in Cicada): db_password, database_uri, jwt_secret, admin_password.
 # Data: ~/docker/cicada/{keys,postgres,backups}. keys/Local.ec encrypts every secret:
 # back it up apart from the database dumps.
@@ -89,7 +89,7 @@ services:
     labels:
       - "komodo.skip"
 
-  # Nightly pg_dump at 02:00 (Backrest's pi-01 plan runs at 02:30 and copies
+  # Nightly pg_dump at 02:00 (that host's Backrest plan runs at 02:30 and copies
   # ~/docker/cicada/backups; the live postgres folder isn't a consistent backup).
   # Also dumps once at start. Keeps 14 days. Unhealthy (→ Komodo alert) when no
   # dump is newer than 26 h. Dumps hold Cicada's data encrypted: restoring needs

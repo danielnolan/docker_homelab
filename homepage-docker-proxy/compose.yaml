@@ -1,4 +1,4 @@
-# Read-only Docker API for the Homepage dashboard on pi-01.
+# Read-only Docker API for the Homepage dashboard on the management host.
 # nginx is the only thing reachable from the network: it accepts the Homepage host
 # only (GATE_ALLOW, set in Komodo) and passes just the two calls Homepage makes
 # (list containers, container stats).

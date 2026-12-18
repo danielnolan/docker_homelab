@@ -1,14 +1,14 @@
 # Static entries for things Homepage can't discover from Docker labels.
 # Site-specific values (domains, addresses, Komodo server IDs, title) are
 # {{HOMEPAGE_VAR_*}} placeholders, filled from the stack's env in Komodo.
-# pi-01-only stacks carry homepage.* labels instead. MS-01 services and the shared
-# traefik/backrest stacks are listed here (server + container gives status/stats)
-# so adding them didn't need a container recreate.
+# Management-host-only stacks carry homepage.* labels instead. Home automation
+# host services and the shared traefik/backrest stacks are listed here
+# (server + container gives status/stats) so adding them didn't need a container recreate.
 - Servers:
-    - ms-01:
+    - "{{HOMEPAGE_VAR_AUTOMATION_HOST}}":
         icon: mdi-server
-        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_MS01_SERVER_ID}}
-        description: Home automation · {{HOMEPAGE_VAR_MS01_IP}}
+        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_AUTOMATION_SERVER_ID}}
+        description: Home automation · {{HOMEPAGE_VAR_AUTOMATION_IP}}
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -18,21 +18,21 @@
           metrics:
             - label: CPU
               query: >-
-                100 * (1 - avg(rate(node_cpu_seconds_total{instance="ms-01",mode="idle"}[5m])))
+                100 * (1 - avg(rate(node_cpu_seconds_total{instance="{{HOMEPAGE_VAR_AUTOMATION_HOST}}",mode="idle"}[5m])))
               format:
                 type: percent
                 options:
                   maximumFractionDigits: 0
             - label: Memory
               query: >-
-                100 * (1 - node_memory_MemAvailable_bytes{instance="ms-01"} / node_memory_MemTotal_bytes{instance="ms-01"})
+                100 * (1 - node_memory_MemAvailable_bytes{instance="{{HOMEPAGE_VAR_AUTOMATION_HOST}}"} / node_memory_MemTotal_bytes{instance="{{HOMEPAGE_VAR_AUTOMATION_HOST}}"})
               format:
                 type: percent
                 options:
                   maximumFractionDigits: 0
             - label: CPU temp
               query: >-
-                node_hwmon_temp_celsius{instance="ms-01",chip="platform_coretemp_0",sensor="temp1"} * 9/5 + 32
+                node_hwmon_temp_celsius{instance="{{HOMEPAGE_VAR_AUTOMATION_HOST}}",chip="platform_coretemp_0",sensor="temp1"} * 9/5 + 32
               format:
                 type: number
                 suffix: "°F"
@@ -40,15 +40,15 @@
                   maximumFractionDigits: 0
             - label: Disk
               query: >-
-                100 * (1 - node_filesystem_avail_bytes{instance="ms-01",mountpoint="/"} / node_filesystem_size_bytes{instance="ms-01",mountpoint="/"})
+                100 * (1 - node_filesystem_avail_bytes{instance="{{HOMEPAGE_VAR_AUTOMATION_HOST}}",mountpoint="/"} / node_filesystem_size_bytes{instance="{{HOMEPAGE_VAR_AUTOMATION_HOST}}",mountpoint="/"})
               format:
                 type: percent
                 options:
                   maximumFractionDigits: 0
-    - pi-01:
+    - "{{HOMEPAGE_VAR_MGMT_HOST}}":
         icon: mdi-raspberry-pi
-        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_PI01_SERVER_ID}}
-        description: Komodo, monitoring · {{HOMEPAGE_VAR_PI01_IP}}
+        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_MGMT_SERVER_ID}}
+        description: Komodo, monitoring · {{HOMEPAGE_VAR_MGMT_IP}}
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -58,21 +58,21 @@
           metrics:
             - label: CPU
               query: >-
-                100 * (1 - avg(rate(node_cpu_seconds_total{instance="pi-01",mode="idle"}[5m])))
+                100 * (1 - avg(rate(node_cpu_seconds_total{instance="{{HOMEPAGE_VAR_MGMT_HOST}}",mode="idle"}[5m])))
               format:
                 type: percent
                 options:
                   maximumFractionDigits: 0
             - label: Memory
               query: >-
-                100 * (1 - node_memory_MemAvailable_bytes{instance="pi-01"} / node_memory_MemTotal_bytes{instance="pi-01"})
+                100 * (1 - node_memory_MemAvailable_bytes{instance="{{HOMEPAGE_VAR_MGMT_HOST}}"} / node_memory_MemTotal_bytes{instance="{{HOMEPAGE_VAR_MGMT_HOST}}"})
               format:
                 type: percent
                 options:
                   maximumFractionDigits: 0
             - label: CPU temp
               query: >-
-                node_thermal_zone_temp{instance="pi-01"} * 9/5 + 32
+                node_thermal_zone_temp{instance="{{HOMEPAGE_VAR_MGMT_HOST}}"} * 9/5 + 32
               format:
                 type: number
                 suffix: "°F"
@@ -80,7 +80,7 @@
                   maximumFractionDigits: 0
             - label: Disk
               query: >-
-                100 * (1 - node_filesystem_avail_bytes{instance="pi-01",mountpoint="/"} / node_filesystem_size_bytes{instance="pi-01",mountpoint="/"})
+                100 * (1 - node_filesystem_avail_bytes{instance="{{HOMEPAGE_VAR_MGMT_HOST}}",mountpoint="/"} / node_filesystem_size_bytes{instance="{{HOMEPAGE_VAR_MGMT_HOST}}",mountpoint="/"})
               format:
                 type: percent
                 options:
@@ -131,7 +131,7 @@
         icon: home-assistant.png
         href: https://homeassistant.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Automations and dashboards
-        server: ms-01
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: homeassistant
         widget:
           type: prometheusmetric
@@ -172,23 +172,23 @@
         icon: z-wave-js-ui.png
         href: https://zwave-js.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Z-Wave network
-        server: ms-01
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: zwave-js
     - Music Assistant:
         icon: music-assistant.png
         href: https://music-assistant.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Speakers and streaming
-        server: ms-01
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: music-assistant-server
     - Matter Server:
         icon: matter.png
         description: Matter / Thread (HA only)
-        server: ms-01
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: matter-server
     - Mosquitto:
         icon: mosquitto.png
         description: MQTT broker (localhost only)
-        server: ms-01
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: mosquitto
     - Thread Border Router:
         icon: mdi-access-point-network
@@ -204,14 +204,14 @@
     - Omada:
         icon: omada.png
         # Link only, no widget: the controller lives in the Network VLAN, which
-        # MGMT (pi-01) has no path into. Its own Traefik on the Pi 4 serves the cert.
+        # MGMT has no path into. Its own Traefik on the controller host serves the cert.
         href: https://omada.{{HOMEPAGE_VAR_NETWORK_DOMAIN}}
         description: Switches and Wi-Fi
     - Komodo:
         icon: komodo.png
         href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: Stacks and deploys
-        server: pi-01
+        server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
         container: komodo-core-1
         widget:
           type: komodo
@@ -223,38 +223,38 @@
         icon: komodo.png
         href: https://cicada.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: Komodo secrets
-        server: pi-01
+        server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
         container: cicada-core
     - Cloudflare Tunnel:
         icon: cloudflare.png
         href: https://one.dash.cloudflare.com/
         description: GitHub webhook → Komodo
-        server: pi-01
+        server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
         container: cloudflared
 
-    - Traefik (ms-01):
+    - Traefik ({{HOMEPAGE_VAR_AUTOMATION_HOST}}):
         icon: traefik.png
         href: https://traefik.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
         description: Reverse proxy
-        server: ms-01
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: traefik
-    - Traefik (pi-01):
+    - Traefik ({{HOMEPAGE_VAR_MGMT_HOST}}):
         icon: traefik.png
-        href: https://traefik-pi-01.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
+        href: https://traefik-{{HOMEPAGE_VAR_MGMT_HOST}}.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
         description: Reverse proxy
-        server: pi-01
+        server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
         container: traefik
-    - Backrest (ms-01):
+    - Backrest ({{HOMEPAGE_VAR_AUTOMATION_HOST}}):
         icon: backrest.png
         href: https://backrest.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
-        description: ms-01 backups
-        server: ms-01
+        description: {{HOMEPAGE_VAR_AUTOMATION_HOST}} backups
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: backrest
-    - Backrest (pi-01):
+    - Backrest ({{HOMEPAGE_VAR_MGMT_HOST}}):
         icon: backrest.png
-        href: https://backrest-pi-01.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
-        description: pi-01 backups
-        server: pi-01
+        href: https://backrest-{{HOMEPAGE_VAR_MGMT_HOST}}.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
+        description: {{HOMEPAGE_VAR_MGMT_HOST}} backups
+        server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
         container: backrest
 
 - Monitoring:

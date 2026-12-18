@@ -1,5 +1,5 @@
-# Host + container metrics, scraped by vmagent on pi-01 (directly on pi-01;
-# on MS-01 through Traefik /scrape/<exporter>/, which admits only pi-01).
+# Host + container metrics, scraped by vmagent on the management host (directly there;
+# on other hosts through Traefik /scrape/<exporter>/, which admits only the management host).
 # Deployed to every server (one Komodo stack per server, project "host-metrics").
 services:
   node-exporter:

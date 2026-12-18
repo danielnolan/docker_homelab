@@ -1,7 +1,7 @@
-# VictoriaLogs: the log store for every host. Runs on pi-01 only.
+# VictoriaLogs: the log store for every host. Runs on the management host only.
 #
 # Vector on each host (vector/compose.yaml) ships Docker container logs and the
-# systemd journal here. On pi-01 it uses the proxy network (http://victorialogs:9428).
+# systemd journal here. On that host it uses the proxy network (http://victorialogs:9428).
 # Other hosts come through Traefik's `log-agents` entrypoint (:9444, published by
 # traefik/compose.log-agents.yaml), whose router routes /insert/ only and admits
 # only the log-agent-allow allowlist (in that box's ~/docker/traefik/data/config.yaml,

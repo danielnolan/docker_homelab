@@ -7,7 +7,7 @@ services:
     # Only on komodo-webhook, shared with Komodo Core alone. The tunnel's public
     # hostname (Cloudflare dashboard) sends komodo.<domain> ^/listener/.*
     # to http://komodo-core-1:9120 and 404s everything else, so a compromised
-    # cloudflared can reach Core's port and nothing else on pi-01.
+    # cloudflared can reach Core's port and nothing else on the host.
     networks:
       - komodo-webhook
     volumes:

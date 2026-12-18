@@ -48,8 +48,8 @@ groups:
               instant: true
               range: false
               expr: >-
-                100 * (1 - node_filesystem_avail_bytes{instance=~"ms-01|pi-01",fstype=~"ext4|vfat|xfs|btrfs"}
-                / node_filesystem_size_bytes{instance=~"ms-01|pi-01",fstype=~"ext4|vfat|xfs|btrfs"})
+                100 * (1 - node_filesystem_avail_bytes{instance!="nas",fstype=~"ext4|vfat|xfs|btrfs"}
+                / node_filesystem_size_bytes{instance!="nas",fstype=~"ext4|vfat|xfs|btrfs"})
                 or 100 * (1 - node_filesystem_avail_bytes{instance="nas",mountpoint="/"}
                 / node_filesystem_size_bytes{instance="nas",mountpoint="/"})
           - refId: C
@@ -139,8 +139,8 @@ groups:
               instant: true
               range: false
               expr: >-
-                max by (instance) (node_hwmon_temp_celsius{instance="ms-01",chip="platform_coretemp_0",sensor="temp1"})
-                or max by (instance) (node_thermal_zone_temp{instance="pi-01"})
+                max by (instance) (node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"})
+                or max by (instance) (node_thermal_zone_temp{instance!="nas"})
           - refId: C
             datasourceUid: __expr__
             model:
@@ -194,7 +194,7 @@ groups:
               range: false
               # NAS: ZFS ARC is cache, so it doesn't count as used.
               expr: >-
-                100 * (1 - node_memory_MemAvailable_bytes{instance=~"ms-01|pi-01"} / node_memory_MemTotal_bytes{instance=~"ms-01|pi-01"})
+                100 * (1 - node_memory_MemAvailable_bytes{instance!="nas"} / node_memory_MemTotal_bytes{instance!="nas"})
                 or 100 * (node_memory_MemTotal_bytes{instance="nas"} - node_memory_MemAvailable_bytes{instance="nas"} - node_zfs_arc_size{instance="nas"})
                 / node_memory_MemTotal_bytes{instance="nas"}
           - refId: C
@@ -213,7 +213,7 @@ groups:
         execErrState: Error
         labels: {severity: critical}
         annotations:
-          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (node-exporter or its scrape route down, the pi-01 vmagent down, or the box is off)'
+          summary: 'No metrics from {{ $labels.instance }} for {{ humanizeDuration $values.A.Value }} (node-exporter or its scrape route down, the vmagent down, or the box is off)'
         data:
           - refId: A
             datasourceUid: bf5qhrxzmk6ioe
@@ -222,7 +222,7 @@ groups:
               refId: A
               instant: true
               range: false
-              # pi-01 pulls every box, so up keeps arriving (as 0) when a box is down:
+              # One vmagent pulls every box, so up keeps arriving (as 0) when a box is down:
               # count time since the last successful scrape, not the last sample.
               expr: time() - max by (instance) (max_over_time(timestamp(up{job="node"} == 1)[1h]))
           - refId: C
