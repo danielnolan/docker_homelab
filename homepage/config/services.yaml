@@ -247,13 +247,13 @@
     - Backrest ({{HOMEPAGE_VAR_AUTOMATION_HOST}}):
         icon: backrest.png
         href: https://backrest.{{HOMEPAGE_VAR_SERVERS_DOMAIN}}
-        description: {{HOMEPAGE_VAR_AUTOMATION_HOST}} backups
+        description: "{{HOMEPAGE_VAR_AUTOMATION_HOST}} backups"
         server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
         container: backrest
     - Backrest ({{HOMEPAGE_VAR_MGMT_HOST}}):
         icon: backrest.png
         href: https://backrest-{{HOMEPAGE_VAR_MGMT_HOST}}.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
-        description: {{HOMEPAGE_VAR_MGMT_HOST}} backups
+        description: "{{HOMEPAGE_VAR_MGMT_HOST}} backups"
         server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
         container: backrest
 
