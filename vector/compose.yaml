@@ -48,6 +48,11 @@ services:
       - ALLOW_LOGS=1
       - INFO=1
       - POST=0
+      # HAProxy idle timeouts, in minutes (default 10). Vector holds one log stream
+      # per container; at 10m a quiet container's stream is cut, and on reconnect
+      # Vector re-sends that container's lines since Vector started (duplicates).
+      - TIMEOUT_CLIENT=10080
+      - TIMEOUT_SERVER=10080
       - TZ=${TZ}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
