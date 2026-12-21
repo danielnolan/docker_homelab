@@ -1,0 +1,12 @@
+# Dashboards from git (json/). Edits in the UI can't be saved; change the JSON here.
+apiVersion: 1
+
+providers:
+  - name: homelab
+    orgId: 1
+    folder: Homelab
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/json

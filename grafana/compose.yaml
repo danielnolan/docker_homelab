@@ -9,6 +9,8 @@ services:
       - ./provisioning/alerting:/etc/grafana/provisioning/alerting:ro
       # Data sources from git (VictoriaLogs).
       - ./provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      # Dashboards from git (Containers); read-only in the UI.
+      - ./provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
     # From 1Password (Doco-CD external_secrets), as files in /run/secrets. The alerting
     # provisioning reads DISCORD_WEBHOOK with $__file{}.
     secrets:
