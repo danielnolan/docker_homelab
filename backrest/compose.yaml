@@ -4,11 +4,8 @@ services:
     container_name: backrest
     hostname: backrest
     restart: unless-stopped
-    depends_on:
-      - socket-proxy
     networks:
       - proxy
-      - backrest-docker
     environment:
       - BACKREST_PORT=0.0.0.0:9898
       - BACKREST_CONFIG=/config/config.json
@@ -32,30 +29,65 @@ services:
       - "traefik.http.services.backrest.loadbalancer.server.port=9898"
       - "traefik.docker.network=proxy"
 
-  # Docker API for Backrest's hooks: only container start and stop, so the
-  # backup can pause SQLite apps. POST=0 and CONTAINERS=0 block everything else
-  # (no create, exec, list or inspect). Hooks call http://backrest-socket-proxy:2375.
-  socket-proxy:
-    container_name: backrest-socket-proxy
-    image: lscr.io/linuxserver/socket-proxy:3.4.10-r0-ls110
+  # Consistent copies of SQLite databases for Backrest, without stopping the apps:
+  # SQLite's online backup (.backup) only pauses the app's writes for a moment.
+  # Once at start, then daily at SQLITE_BACKUP_TIME (before the Backrest runs).
+  # SQLITE_DBS: space-separated paths under ~/docker, set per host in backrest.env
+  # (e.g. "grafana/grafana.db uptime-kuma/kuma.db"); empty = nothing to do.
+  # Copies land in ~/docker/sqlite-backups/<path with / as __>, which the Backrest
+  # plans pick up with the rest of ~/docker. Unhealthy if the last good run is
+  # over 26 h old (Doco-CD then restarts it and notifies).
+  sqlite-backup:
+    container_name: sqlite-backup
+    image: keinos/sqlite3:3.51.1
+    # Owner of the app data under ~/docker; .backup needs to write the -shm file.
+    user: "1000:1000"
+    restart: unless-stopped
     environment:
-      - ALLOW_START=1
-      - ALLOW_STOP=1
-      - POST=0
-      - CONTAINERS=0
-      - TZ=${TZ}
+      # No TZ: the image has no zoneinfo, so TZ=Area/City would mean UTC. Local time
+      # comes from the host's /etc/localtime instead.
+      - SQLITE_DBS=${SQLITE_DBS:-}
+      - SQLITE_BACKUP_TIME=${SQLITE_BACKUP_TIME:-02:20}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${USERDIR:-$HOME}/docker:/src
+      - /etc/localtime:/etc/localtime:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # The copies hold password hashes and tokens: owner-only.
+        umask 077
+        mkdir -p /src/sqlite-backups
+        run() {
+          ok=1
+          for db in $$SQLITE_DBS; do
+            out="/src/sqlite-backups/$$(echo "$$db" | sed 's#/#__#g')"
+            if sqlite3 "/src/$$db" ".timeout 30000" ".backup '$$out.tmp'" && mv "$$out.tmp" "$$out"; then
+              echo "$$(date -Iseconds) backed up $$db"
+            else
+              echo "$$(date -Iseconds) FAILED $$db"; ok=0
+            fi
+          done
+          [ $$ok = 1 ] && touch /src/sqlite-backups/.last-ok
+        }
+        run
+        while :; do
+          now=$$(date +%s); next=$$(date -d "$$SQLITE_BACKUP_TIME" +%s)
+          [ $$next -le $$now ] && next=$$((next + 86400))
+          sleep $$((next - now))
+          run
+        done
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /src/sqlite-backups/.last-ok -mmin -1560 2>/dev/null)\""]
+      interval: 5m
+      timeout: 10s
+      start_period: 2m
     read_only: true
-    tmpfs:
-      - /run
-    restart: always
-    networks:
-      - backrest-docker
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    network_mode: none
 
 networks:
   proxy:
     external: true
-  # Internal: only Backrest can reach the socket proxy.
-  backrest-docker:
-    internal: true
