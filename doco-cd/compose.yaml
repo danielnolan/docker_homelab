@@ -1,5 +1,4 @@
-# Doco-CD (https://doco.cd): GitOps deploys from this repo, plus a 1Password Connect
-# server that supplies the deployments' secrets. One copy per Docker host.
+# Doco-CD (https://doco.cd): GitOps deploys from this repo. One copy per Docker host.
 #
 # TRIAL: runs next to Komodo on the home automation host and manages only the
 # stacks listed in deploy/.doco-cd.<DOCO_TARGET>.yaml. Komodo deploys this stack;
@@ -7,25 +6,23 @@
 #
 # Doco-CD polls the repo (outbound only, so nothing needs to reach it), reads its
 # deploy config from deploy/, and deploys the listed stacks with `docker compose`.
-# Secrets come from 1Password through the local Connect server. They reach the
-# containers as Compose secrets (files in /run/secrets), never as env vars; see
-# heartbeat/compose.doco-cd.yaml.
+# Secrets come from 1Password through the Connect server on the management host
+# (onepassword-connect/). They reach the containers as Compose secrets (files in
+# /run/secrets), never as env vars; see heartbeat/compose.doco-cd.yaml.
 #
 # Env (set in Komodo, not in git):
 #   TZ           time zone
 #   REPO_URL     https clone URL of this repo (public, so no token)
 #   DOCO_TARGET  deploy config to use: deploy/.doco-cd.<DOCO_TARGET>.yaml
+#   CONNECT_URL  the Connect API: https://<connect host>:9443 from other hosts,
+#                http://op-connect-api:8080 on the management host
 #   OP_VAULT     1Password vault with this host's secrets (one item per stack)
 #
 # Host files under ${USERDIR:-$HOME}/docker/doco-cd (directory mode 700, files 444,
-# because the containers run as root without capabilities (doco-cd) and as
-# uid 999 (Connect)):
-#   secrets/1password-credentials.json  this host's Connect server (1Password:
-#                                       Developer > Connect servers), its vault only
-#   secrets/op-connect-token            access token for that server, read-only
-#                                       on the same vault
-#   env/<stack>.env                     non-secret per-host values for a stack's
-#                                       ${VARS} (e.g. heartbeat's CHECK_URL)
+# because doco-cd runs as root without capabilities):
+#   secrets/op-connect-token  this host's Connect token, read-only on OP_VAULT only
+#   env/<stack>.env           non-secret per-host values for a stack's ${VARS}
+#                             (e.g. heartbeat's CHECK_URL)
 services:
   doco-cd:
     container_name: doco-cd
@@ -43,7 +40,7 @@ services:
           target: ${DOCO_TARGET}
       DEPLOY_CONFIG_BASE_DIR: doco-cd/deploy/
       SECRET_PROVIDER: 1password
-      SECRET_PROVIDER_CONNECT_HOST: http://op-connect-api:8080
+      SECRET_PROVIDER_CONNECT_HOST: ${CONNECT_URL}
       SECRET_PROVIDER_CONNECT_TOKEN_FILE: /run/secrets/op_connect_token
       # Lets deploy configs say op://${OP_VAULT}/..., so no vault name is in git.
       INTERPOLATE_EXTERNAL_SECRETS: "true"
@@ -65,35 +62,13 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-    depends_on:
-      - op-connect-api
+    # proxy reaches Connect on the management host; on other hosts it's just egress.
+    networks:
+      - proxy
 
-  # 1Password Connect: sync keeps an encrypted copy of the vault in op-data, the API
-  # serves it to Doco-CD. Only reachable on this project's network (no ports), so
-  # lookups stay on the host and don't count against 1Password's API limits.
-  op-connect-api:
-    container_name: op-connect-api
-    image: 1password/connect-api:1.8.5
-    restart: unless-stopped
-    volumes:
-      - ${USERDIR:-$HOME}/docker/doco-cd/secrets/1password-credentials.json:/home/opuser/.op/1password-credentials.json:ro
-      - op-data:/home/opuser/.op/data
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-
-  op-connect-sync:
-    container_name: op-connect-sync
-    image: 1password/connect-sync:1.8.5
-    restart: unless-stopped
-    volumes:
-      - ${USERDIR:-$HOME}/docker/doco-cd/secrets/1password-credentials.json:/home/opuser/.op/1password-credentials.json:ro
-      - op-data:/home/opuser/.op/data
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+networks:
+  proxy:
+    external: true
 
 secrets:
   op_connect_token:
@@ -101,4 +76,3 @@ secrets:
 
 volumes:
   data:
-  op-data:
