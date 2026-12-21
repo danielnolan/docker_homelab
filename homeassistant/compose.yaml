@@ -9,7 +9,7 @@ services:
       - TZ=${TZ}
     restart: always
     devices:
-      # Zigbee radio for ZHA (ZIGBEE_DEVICE, set in Komodo: its /dev/serial/by-id/ path).
+      # Zigbee radio for ZHA (ZIGBEE_DEVICE, from the host env file: its /dev/serial/by-id/ path).
       - ${ZIGBEE_DEVICE}:/dev/ttyACM0
     cap_add:
       - NET_ADMIN

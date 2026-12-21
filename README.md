@@ -1,44 +1,68 @@
 # docker_homelab
 
-Docker Compose stacks for a small homelab, deployed by [Komodo](https://komo.do).
-Everything here is meant to be reusable: nothing in the repo is specific to one
-site. Host names, domains, addresses and secrets live outside git.
+Docker Compose stacks for a small homelab, deployed by [Doco-CD](https://doco.cd) from
+this repo (GitOps: a merge to `main` is a deploy). Everything here is meant to be
+reusable: nothing in the repo is specific to one site. Host names, domains, addresses
+and secrets live outside git.
 
 ## Hosts
 
 The stacks are split across two Docker hosts by role:
 
-- **Home automation host**: Home Assistant, Z-Wave JS, Matter, Music Assistant, Mosquitto.
-- **Management host**: Komodo Core, Cicada, Grafana, VictoriaMetrics, vmagent,
-  VictoriaLogs, Uptime Kuma, Homepage.
+- **Home automation host** (Doco-CD target `home-automation`): Home Assistant, Z-Wave JS,
+  Matter, Music Assistant, Mosquitto.
+- **Management host** (target `management`): 1Password Connect, Grafana, VictoriaMetrics,
+  vmagent, VictoriaLogs, Uptime Kuma, Homepage.
 
-Some stacks (traefik, backrest, heartbeat, host-metrics, vector, cicada-periphery) run on both
-hosts as separate Komodo stacks using the same folder, such as `traefik` and `traefik-<host>`.
-The stack's comments say which host it belongs on.
+Some stacks (doco-cd, traefik, backrest, heartbeat, host-metrics, vector) run on both
+hosts from the same folder. Which stacks run where is listed in
+`doco-cd/deploy/.doco-cd.<target>.yaml`.
 
 ## Conventions
 
-**Per-host settings come from Komodo.** A stack's compose file uses `${VAR}`. Komodo
-fills it from the stack's Environment, which can use Komodo variables such as
-`[[CUSTOM_DOMAIN]]` and `[[TZ]]`. Each compose file's comments list the variables it
-needs. Homepage's config files use `{{HOMEPAGE_VAR_*}}` placeholders, filled the same way
-through the stack's env.
+**Deploys.** Each host runs its own Doco-CD (`doco-cd/compose.yaml`). It polls `main`
+every minute and deploys the stacks in its target's deploy config, including itself, so
+a Doco-CD update is a deploy like any other. There is no UI and no inbound webhook:
+change something by merging a PR. Failed deploys and polls, and containers Doco-CD had
+to restart, go to Discord through Apprise. Image updates come through Renovate's "Image
+updates" dashboard issue (see `renovate.json`).
 
-**Secrets are files from [Cicada](https://docs.mogh.tech/cicada).** Cicada Core runs on
-the management host. A Cicada Periphery agent on each host writes each stack's secrets to
-a tmpfs folder, `/run/cicada/<stack>`. The stack mounts it read-only:
+**Per-host settings are env files on the host.** A stack's compose file uses `${VAR}`.
+Doco-CD fills it from `~/docker/doco-cd/env/host.env` (TZ, USERDIR) and
+`~/docker/doco-cd/env/<stack>.env`, named in the deploy config. Each compose file's
+comments list the variables it needs. Homepage's config files use `{{HOMEPAGE_VAR_*}}`
+placeholders, filled the same way. The env folder must be readable by others (Doco-CD
+runs without capabilities, so root can't bypass permissions): directory 755, files 444.
+No secrets go in these files.
+
+**Secrets come from 1Password.** Each host has a vault (`homelab-<host>`) with one item
+per stack and one field per secret. One 1Password Connect server on the management host
+(`onepassword-connect/compose.yaml`) serves them; each host's Doco-CD has a token that
+can read only its own vault. The deploy config names them and the compose file takes
+them as Compose secrets:
 
 ```yaml
-volumes:
-  - ${SECRETS_DIR}:/run/secrets:ro   # SECRETS_DIR=/run/cicada/<stack>, set in Komodo
-environment:
-  - SOME_TOKEN_FILE=/run/secrets/SOME_TOKEN
+# doco-cd/deploy/.doco-cd.<target>.yaml
+external_secrets:
+  SOME_TOKEN: op://${OP_VAULT}/<stack>/SOME_TOKEN
+
+# <stack>/compose.yaml
+services:
+  app:
+    environment:
+      - SOME_TOKEN_FILE=/run/secrets/SOME_TOKEN
+    secrets:
+      - SOME_TOKEN
+secrets:
+  SOME_TOKEN:
+    environment: SOME_TOKEN
 ```
 
-No secret goes in git, in a compose file or in a Komodo env. The Periphery agent restarts
-a container when its secrets change (`CICADA_HOOKS`). The few bootstrap secrets that
-Cicada and Komodo need before Cicada is up are files on the host. See
-`cicada/compose.yaml` and `komodo/compose.yaml` for them.
+The file lands at `/run/secrets/SOME_TOKEN` (mode 0444, no trailing newline) and the
+value is not in `docker inspect`. Compose refuses these secrets in a `read_only`
+container. When a value changes in 1Password, Doco-CD recreates the containers that use
+it. The only secrets that are host files are the bootstrap ones: Connect's credentials
+file and each host's Connect token.
 
 **Data lives under `${USERDIR:-$HOME}/docker/<stack>`** on the host, not in the repo.
 Host-only config files, such as Traefik's `traefik.yaml` and `config.yaml` and vmagent's
@@ -55,22 +79,20 @@ docker network create --subnet 172.20.0.0/16 --gateway 172.20.0.1 proxy
 Traefik is at `172.20.0.20` and the gateway is `172.20.0.1`. Admin UIs use the
 `admin-allow@file` IP allowlist, which is defined in each host's Traefik `config.yaml`.
 
-**Deploys.** Both hosts are deployed by [Doco-CD](https://doco.cd) (Komodo, Cicada and
-cloudflared are still running and are left to remove). Image updates come through
-Renovate's "Image updates" dashboard issue (see `renovate.json`). Per host, one Doco-CD polls `main` every
-minute and deploys the stacks listed in `doco-cd/deploy/.doco-cd.<target>.yaml`, including
-itself. Per-host values come from `~/docker/doco-cd/env/host.env` and `<stack>.env` on the
-host. Secrets come from 1Password (one vault per host) through the Connect server on the
-management host, as Compose secrets in `/run/secrets`. Failed deploys go to Discord through
-Apprise. See `doco-cd/compose.yaml` (including first start on a new host) and
-`onepassword-connect/compose.yaml`.
-
 ## Adding a stack
 
 1. Add `<stack>/compose.yaml`, using `${VAR}` for anything site-specific and
    `${USERDIR:-$HOME}/docker/<stack>` for data.
-2. Create the Komodo stack: server, this repo, run directory `<stack>`, its env, and the
-   `auto-deploy` tag.
-3. If it has secrets: in Cicada, create the `<host>/<stack>` environment and give the host's
-   device access to it. Then add the mount (and a hook, if the secret is read only at start)
-   to that host's `cicada-periphery` stack env, and set `SECRETS_DIR` in the new stack.
+2. On the host, put its values in `~/docker/doco-cd/env/<stack>.env` (mode 444).
+3. If it has secrets: add an item `<stack>` to the host's vault in 1Password, one field
+   per secret, and take them as Compose secrets (above).
+4. Add a document for it to the host's `doco-cd/deploy/.doco-cd.<target>.yaml` (`name`,
+   `working_dir`, `env_files`, `external_secrets`). Merging deploys it.
+
+## New host
+
+Create the vault and a Connect token for it, put the token in
+`~/docker/doco-cd/secrets/op-connect-token` (mode 444, no trailing newline), write the
+env files, create the `proxy` network, and start Doco-CD once by hand as described at
+the top of `doco-cd/compose.yaml`. From then on it deploys everything in its target's
+deploy config.

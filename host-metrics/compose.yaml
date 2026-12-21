@@ -1,6 +1,6 @@
 # Host + container metrics, scraped by vmagent on the management host (directly there;
 # on other hosts through Traefik /scrape/<exporter>/, which admits only the management host).
-# Deployed to every server (one Komodo stack per server, project "host-metrics").
+# Deployed to every server by its Doco-CD (project "host-metrics").
 services:
   node-exporter:
     container_name: node-exporter

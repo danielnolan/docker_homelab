@@ -1,8 +1,8 @@
 # Vector: ships this host's Docker container logs and systemd journal to
-# VictoriaLogs (victorialogs/compose.yaml, on the management host). One Komodo stack per server
-# (`vector`, `vector-<host>`), same folder, project "vector".
+# VictoriaLogs (victorialogs/compose.yaml, on the management host). Deployed to every
+# server by its Doco-CD (project "vector").
 #
-# Komodo env:
+# Env (host env file, not in git):
 #   LOG_HOST   the host name shown on every log line (e.g. the machine name).
 #   VLOGS_URL  VictoriaLogs host: http://victorialogs:9428 (proxy network)
 #              other hosts: https://<VictoriaLogs host>:9444 (Traefik log-agents)

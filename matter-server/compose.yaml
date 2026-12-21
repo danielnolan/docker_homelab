@@ -13,7 +13,7 @@ services:
     environment:
       # WebSocket API + dashboard: HA only (same host), so localhost only.
       - LISTEN_ADDRESS=127.0.0.1
-      # Host network interface (set in Komodo).
+      # Host network interface (from the host env file).
       - PRIMARY_INTERFACE=${PRIMARY_INTERFACE}
       # BLE commissioning straight from HA (no phone needed on this VLAN), via
       # BlueZ over D-Bus so the container stays unprivileged. hci0 = the CSR8510 dongle,
