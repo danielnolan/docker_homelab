@@ -57,12 +57,14 @@ services:
       INTERPOLATE_EXTERNAL_SECRETS: "true"
       OP_VAULT: ${OP_VAULT}
       APPRISE_API_URL: http://doco-cd-apprise:8000/notify
-      APPRISE_NOTIFY_URLS_FILE: /run/secrets/apprise_urls
+      # A plain variable, not a Compose secret: self-update starts a copy of this
+      # container through the Docker API, and Compose-copied secret files do not
+      # come along (the copy would exit). Visible to `docker inspect` on this host.
+      APPRISE_NOTIFY_URLS: ${APPRISE_URLS}
       # Failures and reconciliation events, not every successful deploy.
       APPRISE_NOTIFY_LEVEL: warning
     secrets:
       - op_connect_token
-      - apprise_urls
     volumes:
       # Full Docker access: it creates and replaces the stacks' containers.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -115,9 +117,6 @@ networks:
 secrets:
   op_connect_token:
     file: ${USERDIR:-$HOME}/docker/doco-cd/secrets/op-connect-token
-  apprise_urls:
-    # Filled by Doco-CD from external_secrets when it deploys itself.
-    environment: APPRISE_URLS
 
 volumes:
   # External, so self-updates reuse it (repo cache, deploy journal). Created once per
