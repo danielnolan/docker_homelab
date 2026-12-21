@@ -19,6 +19,8 @@ working_dir: doco-cd
 env_files:
   - /config/env/host.env
   - /config/env/doco-cd.env
+external_secrets:
+  APPRISE_URLS: op://${OP_VAULT}/doco-cd/APPRISE_URLS
 ---
 name: backrest
 working_dir: backrest

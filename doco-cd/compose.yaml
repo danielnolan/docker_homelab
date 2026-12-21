@@ -22,11 +22,14 @@
 # Host files under ${USERDIR:-$HOME}/docker/doco-cd/secrets (directory mode 700,
 # files 444, because doco-cd runs as root without capabilities):
 #   op-connect-token  this host's Connect token, read-only on OP_VAULT only
-#   apprise-urls      Apprise URL(s) for notifications, e.g. discord://<id>/<token>
+# Everything else comes from 1Password: APPRISE_URLS (item doco-cd in OP_VAULT,
+# e.g. discord://<id>/<token>), which Doco-CD sends to Apprise with each message.
 #
-# First start on a new host (afterwards it updates itself), from a clone of the repo:
+# First start on a new host (afterwards it updates itself), from a clone of the repo.
+# Compose needs APPRISE_URLS set; give it the value once (Doco-CD then keeps it from
+# 1Password) or leave it empty until the first self-update:
 #   docker volume create doco-cd_data
-#   docker compose -p doco-cd --env-file ~/docker/doco-cd/env/host.env \
+#   APPRISE_URLS=... docker compose -p doco-cd --env-file ~/docker/doco-cd/env/host.env \
 #     --env-file ~/docker/doco-cd/env/doco-cd.env -f doco-cd/compose.yaml up -d
 services:
   doco-cd:
@@ -113,7 +116,8 @@ secrets:
   op_connect_token:
     file: ${USERDIR:-$HOME}/docker/doco-cd/secrets/op-connect-token
   apprise_urls:
-    file: ${USERDIR:-$HOME}/docker/doco-cd/secrets/apprise-urls
+    # Filled by Doco-CD from external_secrets when it deploys itself.
+    environment: APPRISE_URLS
 
 volumes:
   # External, so self-updates reuse it (repo cache, deploy journal). Created once per
