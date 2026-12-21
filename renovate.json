@@ -1,11 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "Finds newer image tags than the ones pinned in */compose.yaml. Nothing opens a PR on its own:",
-    "updates are listed on the 'Image updates' issue, and ticking one there opens its PR.",
-    "Merging the PR deploys it (Komodo deploys on push; komodo and cicada are deployed by hand).",
-    "Floating tags (traefik:v3, mosquitto:2, ...) only ever show the next major; updates within the",
-    "major arrive through the tag and Komodo's update alerts. Images on :latest are skipped."
+    "Every image in */compose.yaml is pinned to a full version, so Renovate sees every update.",
+    "Patch updates merge on their own once the release is 3 days old. Minor updates arrive as one",
+    "grouped PR a week, to merge by hand. Major updates wait on the 'Image updates' issue: tick one",
+    "there to open its PR. Merging deploys it (each host's Doco-CD polls main)."
   ],
   "extends": ["config:recommended"],
   "enabledManagers": ["docker-compose"],
@@ -13,7 +12,6 @@
     "enabled": true,
     "title": "Image updates"
   },
-  "dependencyDashboardApproval": true,
   "packageRules": [
     {
       "description": ["No digest pinning or digest bumps: tags only."],
@@ -22,9 +20,34 @@
       "enabled": false
     },
     {
-      "description": ["Grafana has no major-only tag; we float on major.minor (13.4). Renovate's built-in Grafana rule only accepts x.y.z."],
+      "description": ["Patch: merged by Renovate itself (no CI here), after the release has aged 3 days."],
+      "matchUpdateTypes": ["patch"],
+      "minimumReleaseAge": "3 days",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false,
+      "ignoreTests": true
+    },
+    {
+      "description": ["Minor: one grouped PR a week, merged by hand."],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "minor image updates",
+      "schedule": ["before 6am on monday"]
+    },
+    {
+      "description": ["Major: only after approval on the dashboard issue."],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": ["Grafana: plain docker versioning (Renovate's built-in Grafana rule is stricter than needed)."],
       "matchPackageNames": ["grafana/grafana"],
       "versioning": "docker"
+    },
+    {
+      "description": ["linuxserver.io tags: <version>-r<build>-ls<release>, e.g. 3.4.10-r0-ls110."],
+      "matchPackageNames": ["lscr.io/linuxserver/**"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-r(?<build>\\d+)-ls(?<revision>\\d+)$"
     }
   ]
 }

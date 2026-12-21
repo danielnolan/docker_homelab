@@ -1,7 +1,7 @@
 services:
   mosquitto:
     user: 1000:989
-    image: eclipse-mosquitto:2
+    image: eclipse-mosquitto:2.1.4-alpine
     container_name: mosquitto
     environment:
       - TZ=${TZ}

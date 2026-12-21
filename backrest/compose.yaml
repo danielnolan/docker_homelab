@@ -1,6 +1,6 @@
 services:
   backrest:
-    image: garethgeorge/backrest:v1
+    image: garethgeorge/backrest:v1.15.1
     container_name: backrest
     hostname: backrest
     restart: unless-stopped
@@ -37,7 +37,7 @@ services:
   # (no create, exec, list or inspect). Hooks call http://backrest-socket-proxy:2375.
   socket-proxy:
     container_name: backrest-socket-proxy
-    image: lscr.io/linuxserver/socket-proxy:latest
+    image: lscr.io/linuxserver/socket-proxy:3.4.10-r0-ls110
     environment:
       - ALLOW_START=1
       - ALLOW_STOP=1
