@@ -4,8 +4,9 @@ services:
     image: victoriametrics/victoria-metrics:v1.158.0
     volumes:
       - ${USERDIR:-$HOME}/docker/victoriametrics/data:/victoria-metrics-data
-      # Secret files (VM_PASSWORD), one file per secret. Read at startup.
-      - ${SECRETS_DIR}:/run/secrets:ro
+    # From 1Password (Doco-CD external_secrets), as a file in /run/secrets. Read at startup.
+    secrets:
+      - VM_PASSWORD
     command:
       - "--storageDataPath=/victoria-metrics-data"
       - "--httpListenAddr=:8428"
@@ -36,3 +37,7 @@ networks:
   proxy:
     external: true
 
+
+secrets:
+  VM_PASSWORD:
+    environment: VM_PASSWORD

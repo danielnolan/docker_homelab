@@ -5,17 +5,13 @@ services:
     # Config lives in git (./config) and is mounted read-only; logs go to stdout.
     volumes:
       - ./config:/app/config:ro
-      # Secret files, one per secret.
-      - ${SECRETS_DIR}:/run/secrets:ro
     environment:
       - PUID=1000
       - PGID=1000
       - LOG_TARGETS=stdout
       - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_HOST}
-      # Secrets come from files in SECRETS_DIR; services.yaml reads them as
+      # Secrets are files in /run/secrets (below); services.yaml reads them as
       # {{HOMEPAGE_FILE_*}}.
-      - HOMEPAGE_FILE_KOMODO_KEY=/run/secrets/HOMEPAGE_KOMODO_KEY
-      - HOMEPAGE_FILE_KOMODO_SECRET=/run/secrets/HOMEPAGE_KOMODO_SECRET
       # VictoriaMetrics basic auth (same box), for the prometheusmetric widgets.
       - HOMEPAGE_FILE_VM_PASSWORD=/run/secrets/VM_PASSWORD
       # Healthchecks.io read-only API key.
@@ -30,12 +26,14 @@ services:
       - HOMEPAGE_VAR_MGMT_IP=${HOMEPAGE_VAR_MGMT_IP}
       - HOMEPAGE_VAR_NAS_IP=${HOMEPAGE_VAR_NAS_IP}
       - HOMEPAGE_VAR_THREAD_BR_IP=${HOMEPAGE_VAR_THREAD_BR_IP}
-      - HOMEPAGE_VAR_AUTOMATION_SERVER_ID=${HOMEPAGE_VAR_AUTOMATION_SERVER_ID}
-      - HOMEPAGE_VAR_MGMT_SERVER_ID=${HOMEPAGE_VAR_MGMT_SERVER_ID}
       - HOMEPAGE_VAR_AUTOMATION_HOST=${HOMEPAGE_VAR_AUTOMATION_HOST}
       - HOMEPAGE_VAR_MGMT_HOST=${HOMEPAGE_VAR_MGMT_HOST}
       - HOMEPAGE_VAR_FIREWALLA_URL=${HOMEPAGE_VAR_FIREWALLA_URL}
       - TZ=${TZ}
+    # From 1Password (Doco-CD external_secrets).
+    secrets:
+      - VM_PASSWORD
+      - HOMEPAGE_HEALTHCHECKS_KEY
     restart: always
     depends_on:
       - socket-proxy
@@ -75,3 +73,9 @@ networks:
   # Internal: only Homepage can reach the socket proxy.
   homepage-docker:
     internal: true
+
+secrets:
+  VM_PASSWORD:
+    environment: VM_PASSWORD
+  HOMEPAGE_HEALTHCHECKS_KEY:
+    environment: HOMEPAGE_HEALTHCHECKS_KEY

@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+#
+# Stacks Doco-CD deploys on the management host (DOCO_TARGET=management).
+# Same layout as .doco-cd.home-automation.yaml: one YAML document per stack, `name`
+# = the Compose project name it already runs under, env_files from the host's
+# ~/docker/doco-cd/env, secrets from this host's 1Password vault (OP_VAULT).
+#
+# Not listed: komodo, cicada, cicada-periphery and cloudflared, which are on their
+# way out (still deployed by hand until they're removed).
+
+# Doco-CD itself (self-update) and its Apprise.
+name: doco-cd
+working_dir: doco-cd
+env_files:
+  - /config/env/host.env
+  - /config/env/doco-cd.env
+external_secrets:
+  APPRISE_URLS: op://${OP_VAULT}/doco-cd/APPRISE_URLS
+---
+name: backrest
+working_dir: backrest
+env_files:
+  - /config/env/host.env
+  - /config/env/backrest.env
+---
+name: grafana
+working_dir: grafana
+env_files:
+  - /config/env/host.env
+  - /config/env/grafana.env
+external_secrets:
+  ADMIN_PASSWORD: op://${OP_VAULT}/grafana/ADMIN_PASSWORD
+  DISCORD_WEBHOOK: op://${OP_VAULT}/grafana/DISCORD_WEBHOOK
+---
+name: heartbeat
+working_dir: heartbeat
+env_files:
+  - /config/env/host.env
+  - /config/env/heartbeat.env
+external_secrets:
+  HC_PING_URL: op://${OP_VAULT}/heartbeat/HC_PING_URL
+---
+name: homepage
+working_dir: homepage
+env_files:
+  - /config/env/host.env
+  - /config/env/homepage.env
+external_secrets:
+  VM_PASSWORD: op://${OP_VAULT}/homepage/VM_PASSWORD
+  HOMEPAGE_HEALTHCHECKS_KEY: op://${OP_VAULT}/homepage/HOMEPAGE_HEALTHCHECKS_KEY
+---
+name: host-metrics
+working_dir: host-metrics
+env_files:
+  - /config/env/host.env
+---
+name: onepassword-connect
+working_dir: onepassword-connect
+env_files:
+  - /config/env/host.env
+  - /config/env/onepassword-connect.env
+---
+name: traefik
+working_dir: traefik
+compose_files:
+  - compose.yaml
+  # This host publishes the agent entrypoints (Connect for other hosts' Doco-CD,
+  # VictoriaLogs ingestion for other hosts' Vector).
+  - compose.cicada-agents.yaml
+  - compose.log-agents.yaml
+env_files:
+  - /config/env/host.env
+  - /config/env/traefik.env
+external_secrets:
+  CF_DNS_API_TOKEN: op://${OP_VAULT}/traefik/CF_DNS_API_TOKEN
+  TRAEFIK_CREDENTIALS: op://${OP_VAULT}/traefik/TRAEFIK_CREDENTIALS
+---
+name: uptime-kuma
+working_dir: uptime-kuma
+env_files:
+  - /config/env/host.env
+  - /config/env/uptime-kuma.env
+---
+name: vector
+working_dir: vector
+env_files:
+  - /config/env/host.env
+  - /config/env/vector.env
+---
+name: victorialogs
+working_dir: victorialogs
+env_files:
+  - /config/env/host.env
+  - /config/env/victorialogs.env
+---
+name: victoriametrics
+working_dir: victoriametrics
+env_files:
+  - /config/env/host.env
+  - /config/env/victoriametrics.env
+external_secrets:
+  VM_PASSWORD: op://${OP_VAULT}/victoriametrics/VM_PASSWORD
+---
+name: vmagent
+working_dir: vmagent
+env_files:
+  - /config/env/host.env
+  - /config/env/vmagent.env
+external_secrets:
+  VM_PASSWORD: op://${OP_VAULT}/victoriametrics/VM_PASSWORD
+  HA_PROMETHEUS_TOKEN: op://${OP_VAULT}/victoriametrics/HA_PROMETHEUS_TOKEN

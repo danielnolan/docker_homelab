@@ -6,8 +6,7 @@
 #
 # Per stack:
 #   working_dir    the stack's folder in this repo
-#   compose_files  its compose.yaml, plus compose.doco-cd.yaml where Doco-CD needs
-#                  an override (secrets from 1Password instead of the Cicada folder)
+#   compose_files  defaults to compose.yaml; listed where a host adds an override
 #   env_files      host.env (TZ, USERDIR) and the stack's own non-secret values,
 #                  both host files (see ../compose.yaml)
 #   external_secrets  NAME: op://${OP_VAULT}/<stack>/<NAME>, one item per stack in
@@ -30,15 +29,9 @@ env_files:
 ---
 name: heartbeat
 working_dir: heartbeat
-compose_files:
-  - compose.yaml
-  - compose.doco-cd.yaml
 env_files:
   - /config/env/host.env
   - /config/env/heartbeat.env
-environment:
-  # compose.yaml's ${SECRETS_DIR} mount must parse before the override drops it.
-  SECRETS_DIR: /unused
 external_secrets:
   HC_PING_URL: op://${OP_VAULT}/heartbeat/HC_PING_URL
 ---
@@ -78,15 +71,9 @@ env_files:
 ---
 name: traefik
 working_dir: traefik
-compose_files:
-  - compose.yaml
-  - compose.doco-cd.yaml
 env_files:
   - /config/env/host.env
   - /config/env/traefik.env
-environment:
-  # compose.yaml's ${SECRETS_DIR} mount must parse before the override drops it.
-  SECRETS_DIR: /unused
 external_secrets:
   CF_DNS_API_TOKEN: op://${OP_VAULT}/traefik/CF_DNS_API_TOKEN
   TRAEFIK_CREDENTIALS: op://${OP_VAULT}/traefik/TRAEFIK_CREDENTIALS
