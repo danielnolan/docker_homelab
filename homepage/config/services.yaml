@@ -1,13 +1,12 @@
 # Static entries for things Homepage can't discover from Docker labels.
-# Site-specific values (domains, addresses, Komodo server IDs, title) are
-# {{HOMEPAGE_VAR_*}} placeholders, filled from the stack's env in Komodo.
+# Site-specific values (domains, addresses, title) are {{HOMEPAGE_VAR_*}}
+# placeholders, filled from the stack's env file on the host (Doco-CD).
 # Management-host-only stacks carry homepage.* labels instead. Home automation
 # host services and the shared traefik/backrest stacks are listed here
 # (server + container gives status/stats) so adding them didn't need a container recreate.
 - Servers:
     - "{{HOMEPAGE_VAR_AUTOMATION_HOST}}":
         icon: mdi-server
-        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_AUTOMATION_SERVER_ID}}
         description: Home automation · {{HOMEPAGE_VAR_AUTOMATION_IP}}
         widget:
           type: prometheusmetric
@@ -47,8 +46,7 @@
                   maximumFractionDigits: 0
     - "{{HOMEPAGE_VAR_MGMT_HOST}}":
         icon: mdi-raspberry-pi
-        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}/servers/{{HOMEPAGE_VAR_MGMT_SERVER_ID}}
-        description: Komodo, monitoring · {{HOMEPAGE_VAR_MGMT_IP}}
+        description: Monitoring, secrets · {{HOMEPAGE_VAR_MGMT_IP}}
         widget:
           type: prometheusmetric
           url: http://victoriametrics:8428
@@ -207,30 +205,21 @@
         # MGMT has no path into. Its own Traefik on the controller host serves the cert.
         href: https://omada.{{HOMEPAGE_VAR_NETWORK_DOMAIN}}
         description: Switches and Wi-Fi
-    - Komodo:
-        icon: komodo.png
-        href: https://komodo.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
-        description: Stacks and deploys
+    - Doco-CD ({{HOMEPAGE_VAR_MGMT_HOST}}):
+        icon: mdi-source-branch-sync
+        description: GitOps deploys from main
         server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
-        container: komodo-core-1
-        widget:
-          type: komodo
-          showSummary: true
-          url: http://komodo-core-1:9120
-          key: "{{HOMEPAGE_FILE_KOMODO_KEY}}"
-          secret: "{{HOMEPAGE_FILE_KOMODO_SECRET}}"
-    - Cicada:
-        icon: komodo.png
-        href: https://cicada.{{HOMEPAGE_VAR_MGMT_DOMAIN}}
-        description: Komodo secrets
+        container: doco-cd
+    - Doco-CD ({{HOMEPAGE_VAR_AUTOMATION_HOST}}):
+        icon: mdi-source-branch-sync
+        description: GitOps deploys from main
+        server: "{{HOMEPAGE_VAR_AUTOMATION_HOST}}"
+        container: doco-cd
+    - 1Password Connect:
+        icon: 1password.png
+        description: Stack secrets
         server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
-        container: cicada-core
-    - Cloudflare Tunnel:
-        icon: cloudflare.png
-        href: https://one.dash.cloudflare.com/
-        description: GitHub webhook → Komodo
-        server: "{{HOMEPAGE_VAR_MGMT_HOST}}"
-        container: cloudflared
+        container: op-connect-api
 
     - Traefik ({{HOMEPAGE_VAR_AUTOMATION_HOST}}):
         icon: traefik.png

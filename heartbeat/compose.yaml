@@ -1,9 +1,8 @@
 # Dead-man heartbeat to Healthchecks.io: pings every minute while CHECK_URL answers.
 # If the box, Docker or the checked service is down, pings stop and Healthchecks
-# alerts after the check's grace period. One Komodo stack per server.
-# Env (set in Komodo, not in git): CHECK_URL (an http URL reachable on proxy) and
-# SECRETS_DIR, this host's Cicada Periphery folder for the stack
-# (/run/cicada/heartbeat), which holds HC_PING_URL as a file.
+# alerts after the check's grace period. Deployed on every host by its Doco-CD.
+# Env (host file, not in git): CHECK_URL, an http URL reachable on proxy.
+# Secret: HC_PING_URL, from 1Password (Doco-CD external_secrets).
 services:
   heartbeat:
     container_name: heartbeat
@@ -12,8 +11,7 @@ services:
     command:
       - |
         while true; do
-          # Read each round: a new ping URL in Cicada applies without a restart, and
-          # after a reboot the loop waits until Periphery has written the file.
+          # Read each round (Doco-CD recreates the container when the URL changes).
           HC_PING_URL=$$(cat /run/secrets/HC_PING_URL 2>/dev/null) || { sleep 5; continue; }
           if curl -fsS -m 10 -o /dev/null "$$CHECK_URL"; then
             curl -fsS -m 10 --retry 3 -o /dev/null "$$HC_PING_URL"
@@ -26,9 +24,10 @@ services:
         done
     environment:
       - CHECK_URL=${CHECK_URL}
-    volumes:
-      - ${SECRETS_DIR}:/run/secrets:ro
-    read_only: true
+    # Not read_only: Compose refuses to write an environment-sourced secret into a
+    # read-only container. The rest of the hardening stays.
+    secrets:
+      - HC_PING_URL
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -40,3 +39,9 @@ services:
 networks:
   proxy:
     external: true
+
+secrets:
+  HC_PING_URL:
+    # Filled by Doco-CD from external_secrets; Compose writes it to
+    # /run/secrets/HC_PING_URL (0444, no trailing newline).
+    environment: HC_PING_URL
