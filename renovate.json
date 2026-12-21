@@ -3,9 +3,9 @@
   "description": [
     "Finds newer image tags than the ones pinned in */compose.yaml. Nothing opens a PR on its own:",
     "updates are listed on the 'Image updates' issue, and ticking one there opens its PR.",
-    "Merging the PR deploys it (each host's Doco-CD polls main).",
+    "Merging the PR deploys it (Komodo deploys on push; komodo and cicada are deployed by hand).",
     "Floating tags (traefik:v3, mosquitto:2, ...) only ever show the next major; updates within the",
-    "major arrive when an image is next pulled. Images on :latest are skipped."
+    "major arrive through the tag and Komodo's update alerts. Images on :latest are skipped."
   ],
   "extends": ["config:recommended"],
   "enabledManagers": ["docker-compose"],
