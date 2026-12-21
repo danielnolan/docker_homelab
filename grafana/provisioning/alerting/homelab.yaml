@@ -258,3 +258,65 @@ groups:
               type: threshold
               expression: A
               conditions: [{evaluator: {type: lt, params: [1]}}]
+
+      # Containers, from cAdvisor on every box. A stopped container's series ends
+      # (vmagent marks it stale), so "down" = seen in the last hour, not now. Only on
+      # boxes whose cAdvisor answers, so a box that's off raises "Metrics stopped"
+      # instead of one alert per container. A container removed on purpose fires once
+      # and resolves an hour later.
+      - uid: container-down
+        title: Container down
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.name }} on {{ $labels.instance }} is not running'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 3600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                (max by (instance, name) (max_over_time(container_last_seen{name!=""}[1h]))
+                unless on (instance, name) max by (instance, name) (container_last_seen{name!=""}))
+                and on (instance) (up{job="cadvisor"} == 1)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+
+      # A restart in place keeps the container's series and changes its start time;
+      # a redeploy makes a new container (new series), so deploys don't count.
+      - uid: container-restarting
+        title: Container restarting
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.name }} on {{ $labels.instance }} restarted {{ $values.A.Value }} times in 15 minutes'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: max by (instance, name) (changes(container_start_time_seconds{name!=""}[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [3]}}]
