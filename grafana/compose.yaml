@@ -24,6 +24,8 @@ services:
       - GF_INSTALL_PLUGINS=
       # Installed before provisioning runs, so the VictoriaLogs data source loads.
       - GF_PLUGINS_PREINSTALL_SYNC=victoriametrics-logs-datasource
+      # Links in alert messages (Source, Silence) point here, not localhost:3000.
+      - GF_SERVER_ROOT_URL=https://${GF_HOST}
       - TZ=${TZ}
     restart: always
     networks:
