@@ -1,28 +1,36 @@
-# Doco-CD (https://doco.cd): GitOps deploys from this repo. One copy per Docker host.
-#
-# TRIAL: runs next to Komodo on the home automation host and manages only the
-# stacks listed in deploy/.doco-cd.<DOCO_TARGET>.yaml. Komodo deploys this stack;
-# Doco-CD doesn't update itself yet (SELF_UPDATE_ENABLED stays off).
+# Doco-CD (https://doco.cd): GitOps deploys from this repo. One copy per Docker host,
+# and it deploys itself too: deploy/.doco-cd.<DOCO_TARGET>.yaml lists this stack
+# (SELF_UPDATE_ENABLED), so a merged change here, such as a Renovate bump, rolls
+# out like any other.
 #
 # Doco-CD polls the repo (outbound only, so nothing needs to reach it), reads its
 # deploy config from deploy/, and deploys the listed stacks with `docker compose`.
 # Secrets come from 1Password through the Connect server on the management host
 # (onepassword-connect/). They reach the containers as Compose secrets (files in
-# /run/secrets), never as env vars; see heartbeat/compose.doco-cd.yaml.
+# /run/secrets), never as env vars. Failed deploys and reconciliation events go to
+# Discord through Apprise.
 #
-# Env (set in Komodo, not in git):
-#   TZ           time zone
-#   REPO_URL     https clone URL of this repo (public, so no token)
-#   DOCO_TARGET  deploy config to use: deploy/.doco-cd.<DOCO_TARGET>.yaml
-#   CONNECT_URL  the Connect API: https://<connect host>:9443 from other hosts,
-#                http://op-connect-api:8080 on the management host
-#   OP_VAULT     1Password vault with this host's secrets (one item per stack)
+# Env (from ${USERDIR:-$HOME}/docker/doco-cd/env on the host, not in git):
+#   host.env     TZ, USERDIR: shared by every stack on the host
+#   doco-cd.env  REPO_URL     https clone URL of this repo (public, so no token)
+#                DOCO_TARGET  deploy config to use: deploy/.doco-cd.<DOCO_TARGET>.yaml
+#                CONNECT_URL  the Connect API: https://<connect host>:9443 from other
+#                             hosts, http://op-connect-api:8080 on the management host
+#                OP_VAULT     1Password vault with this host's secrets
+#   <stack>.env  non-secret per-host values for a stack's ${VARS}
 #
-# Host files under ${USERDIR:-$HOME}/docker/doco-cd (directory mode 700, files 444,
-# because doco-cd runs as root without capabilities):
-#   secrets/op-connect-token  this host's Connect token, read-only on OP_VAULT only
-#   env/<stack>.env           non-secret per-host values for a stack's ${VARS}
-#                             (e.g. heartbeat's CHECK_URL)
+# Host files under ${USERDIR:-$HOME}/docker/doco-cd/secrets (directory mode 700,
+# files 444, because doco-cd runs as root without capabilities):
+#   op-connect-token  this host's Connect token, read-only on OP_VAULT only
+# Everything else comes from 1Password: APPRISE_URLS (item doco-cd in OP_VAULT,
+# e.g. discord://<id>/<token>), which Doco-CD sends to Apprise with each message.
+#
+# First start on a new host (afterwards it updates itself), from a clone of the repo.
+# Compose needs APPRISE_URLS set; give it the value once (Doco-CD then keeps it from
+# 1Password) or leave it empty until the first self-update:
+#   docker volume create doco-cd_data
+#   APPRISE_URLS=... docker compose -p doco-cd --env-file ~/docker/doco-cd/env/host.env \
+#     --env-file ~/docker/doco-cd/env/doco-cd.env -f doco-cd/compose.yaml up -d
 services:
   doco-cd:
     container_name: doco-cd
@@ -33,11 +41,14 @@ services:
       LOG_LEVEL: info
       # Renovate proposes new releases; no GitHub release lookup at startup.
       VERSION_CHECK_ENABLED: "false"
+      SELF_UPDATE_ENABLED: "true"
       POLL_CONFIG: |
         - url: ${REPO_URL}
           reference: main
           interval: 60s
           target: ${DOCO_TARGET}
+          # A short internet outage shouldn't page anyone.
+          notify_after_failures: 5
       DEPLOY_CONFIG_BASE_DIR: doco-cd/deploy/
       SECRET_PROVIDER: 1password
       SECRET_PROVIDER_CONNECT_HOST: ${CONNECT_URL}
@@ -45,8 +56,13 @@ services:
       # Lets deploy configs say op://${OP_VAULT}/..., so no vault name is in git.
       INTERPOLATE_EXTERNAL_SECRETS: "true"
       OP_VAULT: ${OP_VAULT}
+      APPRISE_API_URL: http://doco-cd-apprise:8000/notify
+      APPRISE_NOTIFY_URLS_FILE: /run/secrets/apprise_urls
+      # Failures and reconciliation events, not every successful deploy.
+      APPRISE_NOTIFY_LEVEL: warning
     secrets:
       - op_connect_token
+      - apprise_urls
     volumes:
       # Full Docker access: it creates and replaces the stacks' containers.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -57,22 +73,55 @@ services:
     security_opt:
       - no-new-privileges:true
     # The image's own /healthcheck (Docker ping through Doco-CD), with these timings.
+    # Self-update needs it to know the new container is up.
     healthcheck:
       start_period: 15s
       interval: 30s
       timeout: 5s
       retries: 3
-    # proxy reaches Connect on the management host; on other hosts it's just egress.
+    # proxy: Connect on the management host, metrics for vmagent (:9120), egress.
     networks:
       - proxy
+      - notify
+
+  # Apprise API: turns Doco-CD's notifications into Discord messages. Stateless: the
+  # target URLs come with each request from Doco-CD.
+  apprise:
+    container_name: doco-cd-apprise
+    image: caronc/apprise:1.5.4
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      APPRISE_WORKER_COUNT: 1
+      # No stored configs, no attachments: only what Doco-CD sends.
+      APPRISE_STATEFUL_MODE: disabled
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/status >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - notify
 
 networks:
   proxy:
     external: true
+  # Doco-CD to Apprise only; Apprise needs egress to reach Discord.
+  notify: {}
 
 secrets:
   op_connect_token:
     file: ${USERDIR:-$HOME}/docker/doco-cd/secrets/op-connect-token
+  apprise_urls:
+    # Filled by Doco-CD from external_secrets when it deploys itself.
+    environment: APPRISE_URLS
 
 volumes:
+  # External, so self-updates reuse it (repo cache, deploy journal). Created once per
+  # host: docker volume create doco-cd_data
   data:
+    name: doco-cd_data
+    external: true

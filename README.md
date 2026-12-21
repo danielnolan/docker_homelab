@@ -59,11 +59,14 @@ Traefik is at `172.20.0.20` and the gateway is `172.20.0.1`. Admin UIs use the
 `auto-deploy`. `komodo` and `cicada` are not tagged and are deployed by hand. Image
 updates come through Renovate's "Image updates" dashboard issue (see `renovate.json`).
 
-**Doco-CD trial.** On the home automation host, [Doco-CD](https://doco.cd) deploys the
-stacks listed in `doco-cd/deploy/.doco-cd.home-automation.yaml` (only `heartbeat` so far)
-instead of Komodo. It polls `main` every minute and takes secrets from 1Password, as
-Compose secrets, through the Connect server on the management host. See
-`doco-cd/compose.yaml` and `onepassword-connect/compose.yaml`.
+**Moving to Doco-CD.** The home automation host is deployed by [Doco-CD](https://doco.cd)
+instead of Komodo; the management host follows. Per host, one Doco-CD polls `main` every
+minute and deploys the stacks listed in `doco-cd/deploy/.doco-cd.<target>.yaml`, including
+itself. Per-host values come from `~/docker/doco-cd/env/host.env` and `<stack>.env` on the
+host. Secrets come from 1Password (one vault per host) through the Connect server on the
+management host, as Compose secrets in `/run/secrets`. Failed deploys go to Discord through
+Apprise. See `doco-cd/compose.yaml` (including first start on a new host) and
+`onepassword-connect/compose.yaml`.
 
 ## Adding a stack
 

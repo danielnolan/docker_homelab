@@ -8,20 +8,97 @@
 #   working_dir    the stack's folder in this repo
 #   compose_files  its compose.yaml, plus compose.doco-cd.yaml where Doco-CD needs
 #                  an override (secrets from 1Password instead of the Cicada folder)
-#   env_files      non-secret per-host values, from the host (see ../compose.yaml)
+#   env_files      host.env (TZ, USERDIR) and the stack's own non-secret values,
+#                  both host files (see ../compose.yaml)
 #   external_secrets  NAME: op://${OP_VAULT}/<stack>/<NAME>, one item per stack in
 #                  this host's vault, one field per secret, named like the variable
 
-# TRIAL: only heartbeat moves; everything else stays on Komodo for now.
+# Doco-CD itself (self-update) and its Apprise.
+name: doco-cd
+working_dir: doco-cd
+env_files:
+  - /config/env/host.env
+  - /config/env/doco-cd.env
+external_secrets:
+  APPRISE_URLS: op://${OP_VAULT}/doco-cd/APPRISE_URLS
+---
+name: backrest
+working_dir: backrest
+env_files:
+  - /config/env/host.env
+  - /config/env/backrest.env
+---
 name: heartbeat
 working_dir: heartbeat
 compose_files:
   - compose.yaml
   - compose.doco-cd.yaml
 env_files:
+  - /config/env/host.env
   - /config/env/heartbeat.env
 environment:
   # compose.yaml's ${SECRETS_DIR} mount must parse before the override drops it.
   SECRETS_DIR: /unused
 external_secrets:
   HC_PING_URL: op://${OP_VAULT}/heartbeat/HC_PING_URL
+---
+name: homeassistant
+working_dir: homeassistant
+env_files:
+  - /config/env/host.env
+  - /config/env/homeassistant.env
+---
+name: homepage-docker-proxy
+working_dir: homepage-docker-proxy
+env_files:
+  - /config/env/host.env
+  - /config/env/homepage-docker-proxy.env
+---
+name: host-metrics
+working_dir: host-metrics
+env_files:
+  - /config/env/host.env
+---
+name: matter-server
+working_dir: matter-server
+env_files:
+  - /config/env/host.env
+  - /config/env/matter-server.env
+---
+name: mosquitto
+working_dir: mosquitto
+env_files:
+  - /config/env/host.env
+---
+name: music-assistant-server
+working_dir: music-assistant-server
+env_files:
+  - /config/env/host.env
+  - /config/env/music-assistant-server.env
+---
+name: traefik
+working_dir: traefik
+compose_files:
+  - compose.yaml
+  - compose.doco-cd.yaml
+env_files:
+  - /config/env/host.env
+  - /config/env/traefik.env
+environment:
+  # compose.yaml's ${SECRETS_DIR} mount must parse before the override drops it.
+  SECRETS_DIR: /unused
+external_secrets:
+  CF_DNS_API_TOKEN: op://${OP_VAULT}/traefik/CF_DNS_API_TOKEN
+  TRAEFIK_CREDENTIALS: op://${OP_VAULT}/traefik/TRAEFIK_CREDENTIALS
+---
+name: vector
+working_dir: vector
+env_files:
+  - /config/env/host.env
+  - /config/env/vector.env
+---
+name: zwave-js
+working_dir: zwave-js
+env_files:
+  - /config/env/host.env
+  - /config/env/zwave-js.env
