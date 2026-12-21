@@ -226,7 +226,7 @@
             "uid": "bf5qhrxzmk6ioe"
           },
           "refId": "A",
-          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{instance=\"$host\",name!=\"\"}[5m])) * 100",
+          "expr": "(sum by (name) (rate(container_cpu_usage_seconds_total{instance=\"$host\",name!=\"\"}[5m])) * 100) and on (name) (container_last_seen{instance=\"$host\",name!=\"\"} @ end())",
           "legendFormat": "{{name}}"
         }
       ],
@@ -249,7 +249,8 @@
           "sort": "desc"
         }
       },
-      "id": 3
+      "id": 3,
+      "description": "Only containers that exist at the end of the time range (removed ones are left out)."
     },
     {
       "type": "timeseries",
@@ -271,7 +272,7 @@
             "uid": "bf5qhrxzmk6ioe"
           },
           "refId": "A",
-          "expr": "max by (name) (container_memory_working_set_bytes{instance=\"$host\",name!=\"\"})",
+          "expr": "(max by (name) (container_memory_working_set_bytes{instance=\"$host\",name!=\"\"})) and on (name) (container_last_seen{instance=\"$host\",name!=\"\"} @ end())",
           "legendFormat": "{{name}}"
         }
       ],
@@ -294,7 +295,8 @@
           "sort": "desc"
         }
       },
-      "id": 4
+      "id": 4,
+      "description": "Only containers that exist at the end of the time range (removed ones are left out)."
     }
   ]
 }
