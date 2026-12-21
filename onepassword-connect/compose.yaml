@@ -1,0 +1,65 @@
+# 1Password Connect: serves secrets from 1Password to Doco-CD on every Docker host
+# (see doco-cd/compose.yaml). One Connect server for the homelab, on the
+# management host; each host's Doco-CD has its own token, read-only on that
+# host's vault only. Sync keeps an encrypted copy of the vaults in op-data and the
+# API serves it, so lookups don't count against 1Password's API limits and keep
+# working when the internet doesn't.
+#
+# Reached by:
+#   - Doco-CD on this host: http://op-connect-api:8080 on the proxy network
+#   - Doco-CD on other hosts: https://${CONNECT_HOST}:9443, the agent entrypoint
+#     published by traefik/compose.cicada-agents.yaml, behind agent-allow
+#     (both defined in this host's Traefik config, not in git)
+# Nothing else: no websecure route, no published ports.
+#
+# Env (set in Komodo, not in git):
+#   CONNECT_HOST  Connect's host name (needs a local DNS entry for this host)
+#
+# Host file (directory mode 700, file mode 444, because the containers run as
+# uid 999): ${USERDIR:-$HOME}/docker/onepassword-connect/1password-credentials.json,
+# from 1Password (Developer > Connect servers), with access to the hosts' vaults.
+services:
+  op-connect-api:
+    container_name: op-connect-api
+    image: 1password/connect-api:1.8.5
+    restart: unless-stopped
+    volumes:
+      - ${USERDIR:-$HOME}/docker/onepassword-connect/1password-credentials.json:/home/opuser/.op/1password-credentials.json:ro
+      - op-data:/home/opuser/.op/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - default
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.op-connect-agents.entrypoints=cicada-agents"
+      - "traefik.http.routers.op-connect-agents.tls=true"
+      - "traefik.http.routers.op-connect-agents.rule=Host(`${CONNECT_HOST}`)"
+      - "traefik.http.routers.op-connect-agents.middlewares=agent-allow@file"
+      - "traefik.http.routers.op-connect-agents.service=op-connect"
+      - "traefik.http.services.op-connect.loadbalancer.server.port=8080"
+
+  op-connect-sync:
+    container_name: op-connect-sync
+    image: 1password/connect-sync:1.8.5
+    restart: unless-stopped
+    volumes:
+      - ${USERDIR:-$HOME}/docker/onepassword-connect/1password-credentials.json:/home/opuser/.op/1password-credentials.json:ro
+      - op-data:/home/opuser/.op/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - default
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  op-data:

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+#
+# Stacks Doco-CD deploys on the home automation host (DOCO_TARGET=home-automation).
+# One YAML document per stack. `name` is the Compose project name: keep the one
+# the stack already runs under, so Doco-CD takes over the running containers.
+#
+# Per stack:
+#   working_dir    the stack's folder in this repo
+#   compose_files  its compose.yaml, plus compose.doco-cd.yaml where Doco-CD needs
+#                  an override (secrets from 1Password instead of the Cicada folder)
+#   env_files      non-secret per-host values, from the host (see ../compose.yaml)
+#   external_secrets  NAME: op://${OP_VAULT}/<stack>/<NAME>, one item per stack in
+#                  this host's vault, one field per secret, named like the variable
+
+# TRIAL: only heartbeat moves; everything else stays on Komodo for now.
+name: heartbeat
+working_dir: heartbeat
+compose_files:
+  - compose.yaml
+  - compose.doco-cd.yaml
+env_files:
+  - /config/env/heartbeat.env
+environment:
+  # compose.yaml's ${SECRETS_DIR} mount must parse before the override drops it.
+  SECRETS_DIR: /unused
+external_secrets:
+  HC_PING_URL: op://${OP_VAULT}/heartbeat/HC_PING_URL

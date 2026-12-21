@@ -1,0 +1,78 @@
+# Doco-CD (https://doco.cd): GitOps deploys from this repo. One copy per Docker host.
+#
+# TRIAL: runs next to Komodo on the home automation host and manages only the
+# stacks listed in deploy/.doco-cd.<DOCO_TARGET>.yaml. Komodo deploys this stack;
+# Doco-CD doesn't update itself yet (SELF_UPDATE_ENABLED stays off).
+#
+# Doco-CD polls the repo (outbound only, so nothing needs to reach it), reads its
+# deploy config from deploy/, and deploys the listed stacks with `docker compose`.
+# Secrets come from 1Password through the Connect server on the management host
+# (onepassword-connect/). They reach the containers as Compose secrets (files in
+# /run/secrets), never as env vars; see heartbeat/compose.doco-cd.yaml.
+#
+# Env (set in Komodo, not in git):
+#   TZ           time zone
+#   REPO_URL     https clone URL of this repo (public, so no token)
+#   DOCO_TARGET  deploy config to use: deploy/.doco-cd.<DOCO_TARGET>.yaml
+#   CONNECT_URL  the Connect API: https://<connect host>:9443 from other hosts,
+#                http://op-connect-api:8080 on the management host
+#   OP_VAULT     1Password vault with this host's secrets (one item per stack)
+#
+# Host files under ${USERDIR:-$HOME}/docker/doco-cd (directory mode 700, files 444,
+# because doco-cd runs as root without capabilities):
+#   secrets/op-connect-token  this host's Connect token, read-only on OP_VAULT only
+#   env/<stack>.env           non-secret per-host values for a stack's ${VARS}
+#                             (e.g. heartbeat's CHECK_URL)
+services:
+  doco-cd:
+    container_name: doco-cd
+    image: ghcr.io/kimdre/doco-cd:0.143.0
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      LOG_LEVEL: info
+      # Renovate proposes new releases; no GitHub release lookup at startup.
+      VERSION_CHECK_ENABLED: "false"
+      POLL_CONFIG: |
+        - url: ${REPO_URL}
+          reference: main
+          interval: 60s
+          target: ${DOCO_TARGET}
+      DEPLOY_CONFIG_BASE_DIR: doco-cd/deploy/
+      SECRET_PROVIDER: 1password
+      SECRET_PROVIDER_CONNECT_HOST: ${CONNECT_URL}
+      SECRET_PROVIDER_CONNECT_TOKEN_FILE: /run/secrets/op_connect_token
+      # Lets deploy configs say op://${OP_VAULT}/..., so no vault name is in git.
+      INTERPOLATE_EXTERNAL_SECRETS: "true"
+      OP_VAULT: ${OP_VAULT}
+    secrets:
+      - op_connect_token
+    volumes:
+      # Full Docker access: it creates and replaces the stacks' containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
+      - ${USERDIR:-$HOME}/docker/doco-cd/env:/config/env:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The image's own /healthcheck (Docker ping through Doco-CD), with these timings.
+    healthcheck:
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    # proxy reaches Connect on the management host; on other hosts it's just egress.
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+
+secrets:
+  op_connect_token:
+    file: ${USERDIR:-$HOME}/docker/doco-cd/secrets/op-connect-token
+
+volumes:
+  data:
