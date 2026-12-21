@@ -1,7 +1,7 @@
 services:
   homeassistant:
     container_name: homeassistant
-    image: homeassistant/home-assistant:latest
+    image: homeassistant/home-assistant:2026.12.3
     volumes:
       - ${USERDIR:-$HOME}/docker/homeassistant/config:/config
       - /var/run/dbus:/run/dbus:ro
@@ -27,7 +27,7 @@ services:
   # and connects to 127.0.0.1:10900.
   voice-support:
     container_name: voice-support
-    image: ghcr.io/ohf-voice/app-voice-support-standalone:latest
+    image: ghcr.io/ohf-voice/app-voice-support-standalone:0.4.0
     ports:
       - "127.0.0.1:10900:10900"
     volumes:

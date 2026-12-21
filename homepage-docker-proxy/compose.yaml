@@ -6,7 +6,7 @@
 services:
   socket-proxy:
     container_name: homepage-socket-proxy
-    image: lscr.io/linuxserver/socket-proxy:latest
+    image: lscr.io/linuxserver/socket-proxy:3.4.10-r0-ls110
     environment:
       - CONTAINERS=1
       - POST=0
@@ -22,7 +22,7 @@ services:
 
   gate:
     container_name: homepage-docker-gate
-    image: nginx:alpine
+    image: nginx:1.31.11-alpine
     volumes:
       - ./nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro
     environment:

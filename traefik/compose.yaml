@@ -1,7 +1,7 @@
 services:
   traefik:
-    # Major pinned (as on the NAS) so a Traefik v4 never arrives with a routine deploy.
-    image: traefik:v3
+    # Full version pinned: Renovate proposes every update (see renovate.json).
+    image: traefik:v3.8.3
     container_name: traefik
     restart: always
     depends_on:
@@ -47,7 +47,7 @@ services:
   # box points its endpoint at tcp://traefik-socket-proxy:2375.
   socket-proxy:
     container_name: traefik-socket-proxy
-    image: lscr.io/linuxserver/socket-proxy:latest
+    image: lscr.io/linuxserver/socket-proxy:3.4.10-r0-ls110
     environment:
       - CONTAINERS=1
       - POST=0
