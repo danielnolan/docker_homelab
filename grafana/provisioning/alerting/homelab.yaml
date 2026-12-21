@@ -262,8 +262,9 @@ groups:
       # Containers, from cAdvisor on every box. A stopped container's series ends
       # (vmagent marks it stale), so "down" = seen in the last hour, not now. Only on
       # boxes whose cAdvisor answers, so a box that's off raises "Metrics stopped"
-      # instead of one alert per container. A container removed on purpose fires once
-      # and resolves an hour later.
+      # instead of one alert per container. Only containers that ran 10+ minutes, so a
+      # throwaway test container doesn't count; a container removed on purpose fires
+      # once and resolves an hour later.
       - uid: container-down
         title: Container down
         condition: C
@@ -285,6 +286,7 @@ groups:
                 (max by (instance, name) (max_over_time(container_last_seen{name!=""}[1h]))
                 unless on (instance, name) max by (instance, name) (container_last_seen{name!=""}))
                 and on (instance) (up{job="cadvisor"} == 1)
+                and on (instance, name) (max by (instance, name) (max_over_time((container_last_seen{name!=""} - container_start_time_seconds{name!=""})[1h])) > 600)
           - refId: C
             datasourceUid: __expr__
             model:
