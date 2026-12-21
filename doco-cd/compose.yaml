@@ -90,7 +90,7 @@ services:
   # target URLs come with each request from Doco-CD.
   apprise:
     container_name: doco-cd-apprise
-    image: caronc/apprise:1.5.4
+    image: caronc/apprise:2.4.0
     restart: unless-stopped
     environment:
       TZ: ${TZ}
