@@ -12,7 +12,7 @@ http {
   server {
     listen 2375;
 
-    # The Homepage host only (GATE_ALLOW, set in Komodo).
+    # The Homepage host only (GATE_ALLOW, from the host env file).
     allow ${GATE_ALLOW};
     deny all;
 

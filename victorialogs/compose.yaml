@@ -10,7 +10,7 @@
 # VictoriaLogs has no login here. The UI router (admin-allow) can't reach /insert/
 # or /internal/, and the ingestion router can reach /insert/ only.
 #
-# Komodo env: VLOGS_HOST (UI + ingestion host name), TZ.
+# Env (host env file, not in git): VLOGS_HOST (UI + ingestion host name), TZ.
 services:
   victorialogs:
     container_name: victorialogs

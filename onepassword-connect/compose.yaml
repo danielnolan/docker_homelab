@@ -8,11 +8,11 @@
 # Reached by:
 #   - Doco-CD on this host: http://op-connect-api:8080 on the proxy network
 #   - Doco-CD on other hosts: https://${CONNECT_HOST}:9443, the agent entrypoint
-#     published by traefik/compose.cicada-agents.yaml, behind agent-allow
+#     published by traefik/compose.agents.yaml, behind agent-allow
 #     (both defined in this host's Traefik config, not in git)
 # Nothing else: no websecure route, no published ports.
 #
-# Env (set in Komodo, not in git):
+# Env (host env file, not in git):
 #   CONNECT_HOST  Connect's host name (needs a local DNS entry for this host)
 #
 # Host file (directory mode 700, file mode 444, because the containers run as
@@ -36,7 +36,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.op-connect-agents.entrypoints=cicada-agents"
+      - "traefik.http.routers.op-connect-agents.entrypoints=agents"
       - "traefik.http.routers.op-connect-agents.tls=true"
       - "traefik.http.routers.op-connect-agents.rule=Host(`${CONNECT_HOST}`)"
       - "traefik.http.routers.op-connect-agents.middlewares=agent-allow@file"

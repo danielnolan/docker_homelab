@@ -4,9 +4,6 @@
 # Same layout as .doco-cd.home-automation.yaml: one YAML document per stack, `name`
 # = the Compose project name it already runs under, env_files from the host's
 # ~/docker/doco-cd/env, secrets from this host's 1Password vault (OP_VAULT).
-#
-# Not listed: komodo, cicada, cicada-periphery and cloudflared, which are on their
-# way out (still deployed by hand until they're removed).
 
 # Doco-CD itself (self-update) and its Apprise.
 name: doco-cd
@@ -66,7 +63,7 @@ compose_files:
   - compose.yaml
   # This host publishes the agent entrypoints (Connect for other hosts' Doco-CD,
   # VictoriaLogs ingestion for other hosts' Vector).
-  - compose.cicada-agents.yaml
+  - compose.agents.yaml
   - compose.log-agents.yaml
 env_files:
   - /config/env/host.env
