@@ -1,0 +1,104 @@
+# Doco-CD (https://doco.cd): GitOps deploys from this repo, plus a 1Password Connect
+# server that supplies the deployments' secrets. One copy per Docker host.
+#
+# TRIAL: runs next to Komodo on the home automation host and manages only the
+# stacks listed in deploy/.doco-cd.<DOCO_TARGET>.yaml. Komodo deploys this stack;
+# Doco-CD doesn't update itself yet (SELF_UPDATE_ENABLED stays off).
+#
+# Doco-CD polls the repo (outbound only, so nothing needs to reach it), reads its
+# deploy config from deploy/, and deploys the listed stacks with `docker compose`.
+# Secrets come from 1Password through the local Connect server. They reach the
+# containers as Compose secrets (files in /run/secrets), never as env vars; see
+# heartbeat/compose.doco-cd.yaml.
+#
+# Env (set in Komodo, not in git):
+#   TZ           time zone
+#   REPO_URL     https clone URL of this repo (public, so no token)
+#   DOCO_TARGET  deploy config to use: deploy/.doco-cd.<DOCO_TARGET>.yaml
+#   OP_VAULT     1Password vault with this host's secrets (one item per stack)
+#
+# Host files under ${USERDIR:-$HOME}/docker/doco-cd (directory mode 700, files 444,
+# because the containers run as root without capabilities (doco-cd) and as
+# uid 999 (Connect)):
+#   secrets/1password-credentials.json  this host's Connect server (1Password:
+#                                       Developer > Connect servers), its vault only
+#   secrets/op-connect-token            access token for that server, read-only
+#                                       on the same vault
+#   env/<stack>.env                     non-secret per-host values for a stack's
+#                                       ${VARS} (e.g. heartbeat's CHECK_URL)
+services:
+  doco-cd:
+    container_name: doco-cd
+    image: ghcr.io/kimdre/doco-cd:0.143.0
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      LOG_LEVEL: info
+      # Renovate proposes new releases; no GitHub release lookup at startup.
+      VERSION_CHECK_ENABLED: "false"
+      POLL_CONFIG: |
+        - url: ${REPO_URL}
+          reference: main
+          interval: 60s
+          target: ${DOCO_TARGET}
+      DEPLOY_CONFIG_BASE_DIR: doco-cd/deploy/
+      SECRET_PROVIDER: 1password
+      SECRET_PROVIDER_CONNECT_HOST: http://op-connect-api:8080
+      SECRET_PROVIDER_CONNECT_TOKEN_FILE: /run/secrets/op_connect_token
+      # Lets deploy configs say op://${OP_VAULT}/..., so no vault name is in git.
+      INTERPOLATE_EXTERNAL_SECRETS: "true"
+      OP_VAULT: ${OP_VAULT}
+    secrets:
+      - op_connect_token
+    volumes:
+      # Full Docker access: it creates and replaces the stacks' containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
+      - ${USERDIR:-$HOME}/docker/doco-cd/env:/config/env:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The image's own /healthcheck (Docker ping through Doco-CD), with these timings.
+    healthcheck:
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - op-connect-api
+
+  # 1Password Connect: sync keeps an encrypted copy of the vault in op-data, the API
+  # serves it to Doco-CD. Only reachable on this project's network (no ports), so
+  # lookups stay on the host and don't count against 1Password's API limits.
+  op-connect-api:
+    container_name: op-connect-api
+    image: 1password/connect-api:1.8.5
+    restart: unless-stopped
+    volumes:
+      - ${USERDIR:-$HOME}/docker/doco-cd/secrets/1password-credentials.json:/home/opuser/.op/1password-credentials.json:ro
+      - op-data:/home/opuser/.op/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  op-connect-sync:
+    container_name: op-connect-sync
+    image: 1password/connect-sync:1.8.5
+    restart: unless-stopped
+    volumes:
+      - ${USERDIR:-$HOME}/docker/doco-cd/secrets/1password-credentials.json:/home/opuser/.op/1password-credentials.json:ro
+      - op-data:/home/opuser/.op/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  op_connect_token:
+    file: ${USERDIR:-$HOME}/docker/doco-cd/secrets/op-connect-token
+
+volumes:
+  data:
+  op-data:

@@ -59,6 +59,11 @@ Traefik is at `172.20.0.20` and the gateway is `172.20.0.1`. Admin UIs use the
 `auto-deploy`. `komodo` and `cicada` are not tagged and are deployed by hand. Image
 updates come through Renovate's "Image updates" dashboard issue (see `renovate.json`).
 
+**Doco-CD trial.** On the home automation host, [Doco-CD](https://doco.cd) deploys the
+stacks listed in `doco-cd/deploy/.doco-cd.home-automation.yaml` (only `heartbeat` so far)
+instead of Komodo. It polls `main` every minute and takes secrets from 1Password through
+a Connect server on the same host, as Compose secrets. See `doco-cd/compose.yaml`.
+
 ## Adding a stack
 
 1. Add `<stack>/compose.yaml`, using `${VAR}` for anything site-specific and
