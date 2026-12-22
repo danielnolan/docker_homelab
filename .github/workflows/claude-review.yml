@@ -1,9 +1,17 @@
 # Claude reviews each pull request and leaves inline comments on real problems.
 #
-# Needs one repository secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, uses
-# a Claude subscription) or ANTHROPIC_API_KEY (API billing). Without either, the job
-# skips. Renovate's image bumps and PRs from forks are not reviewed (forks get no
-# secrets anyway).
+# Authenticates with Anthropic workload identity federation: the job's GitHub OIDC
+# token is exchanged for a short-lived Claude API token, so there is no API key to
+# store. One-time setup in the Claude Console (Settings → Workload identity): a GitHub
+# Actions issuer (https://token.actions.githubusercontent.com), a service account, and
+# a federation rule matching subject repo:<owner>/<repo>:pull_request. Then set these
+# repository variables (IDs, not secrets; kept out of git because the repo is public):
+#   ANTHROPIC_FEDERATION_RULE_ID   fdrl_...
+#   ANTHROPIC_ORGANIZATION_ID      organization UUID
+#   ANTHROPIC_SERVICE_ACCOUNT_ID   svac_... (optional)
+#   ANTHROPIC_WORKSPACE_ID         wrkspc_... (optional for a single-workspace rule)
+# Without the first two, the job skips. Renovate's image bumps and PRs from forks are
+# not reviewed (fork runs get no OIDC token anyway).
 name: claude-review
 
 on:
@@ -28,16 +36,16 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
-      - name: Credentials present
+      - name: Federation configured
         id: creds
         env:
-          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORG: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
         run: |
-          if [ -n "$OAUTH$API_KEY" ]; then
+          if [ -n "$RULE" ] && [ -n "$ORG" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret: skipping the review."
+            echo "::notice::ANTHROPIC_FEDERATION_RULE_ID / ANTHROPIC_ORGANIZATION_ID variables not set: skipping the review."
           fi
 
       - uses: actions/checkout@v5
@@ -48,8 +56,10 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         if: steps.creds.outputs.ok == 'true'
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             REPO: ${{ github.repository }}
