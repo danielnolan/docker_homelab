@@ -31,6 +31,15 @@ change something by merging a PR. Failed deploys and polls, and containers Doco-
 to restart, go to Discord through Apprise. Image updates come through Renovate's "Image
 updates" dashboard issue (see `renovate.json`).
 
+**Pull request checks.** `.github/workflows/checks.yml` runs `docker compose config`
+on every stack (overrides together with their base file), checks that the Doco-CD
+deploy configs and the stack folders match, lints YAML and JSON, and fails if a PR adds
+a private IP address, a home path or anything matching the `PRIVATE_PATTERNS`
+repository secret (one extended regex per line, for your domain, user name and other
+values that can't be written in a public repo). Renovate waits for these before it
+automerges. `.github/workflows/claude-review.yml` has Claude review each PR (not
+Renovate's) when a `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret is set.
+
 **Per-host settings are env files on the host.** A stack's compose file uses `${VAR}`.
 Doco-CD fills it from `~/docker/doco-cd/env/host.env` (TZ, USERDIR) and
 `~/docker/doco-cd/env/<stack>.env`, named in the deploy config. Each compose file's

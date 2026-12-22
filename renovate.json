@@ -20,13 +20,12 @@
       "enabled": false
     },
     {
-      "description": ["Patch: merged by Renovate itself (no CI here), after the release has aged 3 days."],
+      "description": ["Patch: merged by Renovate itself once the release is 3 days old and the PR checks pass."],
       "matchUpdateTypes": ["patch"],
       "minimumReleaseAge": "3 days",
       "automerge": true,
       "automergeType": "pr",
-      "platformAutomerge": false,
-      "ignoreTests": true
+      "platformAutomerge": false
     },
     {
       "description": ["Minor: one grouped PR a week, merged by hand."],

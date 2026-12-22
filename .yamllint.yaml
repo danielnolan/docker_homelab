@@ -1,0 +1,3 @@
+# yamllint config for the checks workflow, run with --no-warnings: fail on syntax
+# errors and duplicate keys only; leave style (line length, quoting, indentation) alone.
+extends: relaxed
