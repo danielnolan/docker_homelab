@@ -1,0 +1,97 @@
+# Claude reviews each pull request and leaves inline comments on real problems.
+#
+# Authenticates with Anthropic workload identity federation: the job's GitHub OIDC
+# token is exchanged for a short-lived Claude API token, so there is no API key to
+# store. One-time setup in the Claude Console (Settings → Workload identity): a GitHub
+# Actions issuer (https://token.actions.githubusercontent.com), a service account, and
+# a federation rule matching subject repo:<owner>/<repo>:pull_request. Then set these
+# repository secrets (IDs rather than credentials, but kept out of git and masked in
+# the logs because the repo is public):
+#   ANTHROPIC_FEDERATION_RULE_ID   fdrl_...
+#   ANTHROPIC_ORGANIZATION_ID      organization UUID
+#   ANTHROPIC_SERVICE_ACCOUNT_ID   svac_... (optional)
+#   ANTHROPIC_WORKSPACE_ID         wrkspc_... (optional for a single-workspace rule)
+# Without the first two, the job skips. Renovate's image bumps and PRs from forks are
+# not reviewed (fork runs get no OIDC token anyway).
+name: claude-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Claude review
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.user.login != 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Federation configured
+        id: creds
+        env:
+          RULE: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORG: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+        run: |
+          if [ -n "$RULE" ] && [ -n "$ORG" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ANTHROPIC_FEDERATION_RULE_ID / ANTHROPIC_ORGANIZATION_ID secrets not set: skipping the review."
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          anthropic_federation_rule_id: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request. The repo holds the Docker Compose stacks of a
+            homelab; merging to main deploys them (each host's Doco-CD polls main).
+            Read README.md first: its "Conventions" and "Adding a stack" sections are
+            the rules. Report only real problems: things that would break a deploy, a
+            running service, a secret or the repo's public, generic nature. No style
+            nits, no praise, no summary of the change.
+
+            Check in particular:
+            - Public repo: no domains, IP addresses (other than the documented
+              172.20.0.x proxy addresses), user names, host names, serials, IDs or home
+              paths. Site values go in `${VAR}` from the host env files.
+            - New `${VAR}`s are listed in the compose file's comments; data lives under
+              `${USERDIR:-$HOME}/docker/<stack>`.
+            - Secrets: Compose secrets with `environment:` source plus an
+              `external_secrets` entry in the right `doco-cd/deploy/.doco-cd.*.yaml`;
+              never in a `read_only` container, never in Doco-CD's own stack, never as
+              plain environment values.
+            - A new stack has a document in a deploy config; a removed one is gone from
+              it too.
+            - Compose `$` escaping (`$$`), healthchecks (Traefik skips unhealthy
+              containers), the external `proxy` network, Traefik labels and the
+              `admin-allow@file` allowlist on admin UIs.
+            - Grafana provisioning: alert rules and dashboards stay valid for the
+              datasources defined in the repo.
+
+            Put each problem as an inline comment on the line, with the fix. Then post
+            one short PR comment: the number of problems, or "No problems found."
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Glob,Grep"
