@@ -105,7 +105,7 @@
             "uid": "bf5qhrxzmk6ioe"
           },
           "refId": "D",
-          "expr": "max by (name) (changes(container_start_time_seconds{instance=\"$host\",name!=\"\"}[1d]))",
+          "expr": "max by (name) (changes(container_start_time_seconds{instance=\"$host\",name!=\"\"}[1d])) and on (name) max by (name) (container_start_time_seconds{instance=\"$host\",name!=\"\"})",
           "instant": true,
           "range": false,
           "format": "table"
