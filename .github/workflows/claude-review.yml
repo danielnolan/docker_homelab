@@ -40,7 +40,7 @@ jobs:
             echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret: skipping the review."
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.creds.outputs.ok == 'true'
         with:
           fetch-depth: 1
