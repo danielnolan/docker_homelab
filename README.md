@@ -5,6 +5,10 @@ this repo (GitOps: a merge to `main` is a deploy). Everything here is meant to b
 reusable: nothing in the repo is specific to one site. Host names, domains, addresses
 and secrets live outside git.
 
+> **Coming from the Komodo video?** That setup (Komodo for deploys, Cicada for secrets) is
+> preserved at the [`komodo` tag](../../tree/komodo). `main` has since moved to Doco-CD and
+> 1Password.
+
 ## Hosts
 
 The stacks are split across two Docker hosts by role:
