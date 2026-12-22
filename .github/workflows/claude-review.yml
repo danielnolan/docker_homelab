@@ -5,7 +5,8 @@
 # store. One-time setup in the Claude Console (Settings → Workload identity): a GitHub
 # Actions issuer (https://token.actions.githubusercontent.com), a service account, and
 # a federation rule matching subject repo:<owner>/<repo>:pull_request. Then set these
-# repository variables (IDs, not secrets; kept out of git because the repo is public):
+# repository secrets (IDs rather than credentials, but kept out of git and masked in
+# the logs because the repo is public):
 #   ANTHROPIC_FEDERATION_RULE_ID   fdrl_...
 #   ANTHROPIC_ORGANIZATION_ID      organization UUID
 #   ANTHROPIC_SERVICE_ACCOUNT_ID   svac_... (optional)
@@ -39,13 +40,13 @@ jobs:
       - name: Federation configured
         id: creds
         env:
-          RULE: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          ORG: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          RULE: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORG: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
         run: |
           if [ -n "$RULE" ] && [ -n "$ORG" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::ANTHROPIC_FEDERATION_RULE_ID / ANTHROPIC_ORGANIZATION_ID variables not set: skipping the review."
+            echo "::notice::ANTHROPIC_FEDERATION_RULE_ID / ANTHROPIC_ORGANIZATION_ID secrets not set: skipping the review."
           fi
 
       - uses: actions/checkout@v5
@@ -56,10 +57,10 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         if: steps.creds.outputs.ok == 'true'
         with:
-          anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          anthropic_service_account_id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          anthropic_workspace_id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          anthropic_federation_rule_id: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             REPO: ${{ github.repository }}

@@ -39,7 +39,7 @@ repository secret (one extended regex per line, for your domain, user name and o
 values that can't be written in a public repo). Renovate waits for these before it
 automerges. `.github/workflows/claude-review.yml` has Claude review each PR (not
 Renovate's). It signs in to the Claude API with workload identity federation (no API key):
-the IDs go in repository variables, listed at the top of that workflow.
+the IDs go in repository secrets, listed at the top of that workflow.
 
 **Per-host settings are env files on the host.** A stack's compose file uses `${VAR}`.
 Doco-CD fills it from `~/docker/doco-cd/env/host.env` (TZ, USERDIR) and
