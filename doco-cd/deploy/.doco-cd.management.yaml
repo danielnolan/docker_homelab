@@ -19,6 +19,9 @@ working_dir: backrest
 env_files:
   - /config/env/host.env
   - /config/env/backrest.env
+# sqlite-backup: this host has SQLite databases to copy (SQLITE_DBS in backrest.env).
+profiles:
+  - sqlite-backup
 ---
 name: grafana
 working_dir: grafana
