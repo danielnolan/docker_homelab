@@ -33,11 +33,14 @@ services:
   # SQLite's online backup (.backup) only pauses the app's writes for a moment.
   # Once at start, then daily at SQLITE_BACKUP_TIME (before the Backrest runs).
   # SQLITE_DBS: space-separated paths under ~/docker, set per host in backrest.env
-  # (e.g. "grafana/grafana.db uptime-kuma/kuma.db"); empty = nothing to do.
+  # (e.g. "grafana/grafana.db uptime-kuma/kuma.db").
   # Copies land in ~/docker/sqlite-backups/<path with / as __>, which the Backrest
   # plans pick up with the rest of ~/docker. Unhealthy if the last good run is
   # over 26 h old (Doco-CD then restarts it and notifies).
+  # Only on hosts with databases to copy: the host's Doco-CD deploy config turns on
+  # the sqlite-backup profile. An empty SQLITE_DBS counts as a failed run.
   sqlite-backup:
+    profiles: ["sqlite-backup"]
     container_name: sqlite-backup
     image: keinos/sqlite3:3.51.1
     # Owner of the app data under ~/docker; .backup needs to write the -shm file.
@@ -59,6 +62,9 @@ services:
         mkdir -p /src/sqlite-backups
         run() {
           ok=1
+          if [ -z "$$SQLITE_DBS" ]; then
+            echo "$$(date -Iseconds) FAILED: SQLITE_DBS is empty"; ok=0
+          fi
           for db in $$SQLITE_DBS; do
             out="/src/sqlite-backups/$$(echo "$$db" | sed 's#/#__#g')"
             if sqlite3 "/src/$$db" ".timeout 30000" ".backup '$$out.tmp'" && mv "$$out.tmp" "$$out"; then
