@@ -20,6 +20,10 @@ builtin_patterns='\b(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[1-9]|3[01]))\.[0-9]{
 /home/[a-z_][a-z0-9_-]*
 /Users/[A-Za-z]'
 
+# Anything that keeps the check from running fails it: a guard that passes when it
+# can't look is worse than none.
+fail() { echo "::error::Privacy check could not run: $*"; exit 2; }
+
 patterns=$(mktemp)
 {
   printf '%s\n' "$builtin_patterns"
@@ -30,10 +34,28 @@ if [ -z "${PRIVATE_PATTERNS:-}" ]; then
   echo "::warning::PRIVATE_PATTERNS is not set: checking the built-in patterns only."
 fi
 
+# grep exits 1 for "no match" and 2 for a bad pattern; never print the patterns.
+grep -qiEf "$patterns" </dev/null 2>/dev/null
+[ $? -le 1 ] || fail "a PRIVATE_PATTERNS line is not a valid extended regex."
+
+# match TEXT: 0 = a pattern matches, 1 = none; anything else stops the check.
+match() {
+  printf '%s\n' "$1" | grep -qiEf "$patterns"
+  local rc=$?
+  [ $rc -le 1 ] || fail "grep failed (exit $rc)."
+  return $rc
+}
+
+git rev-parse --verify -q "$base^{commit}" >/dev/null || fail "base ref '$base' not found."
+git merge-base "$base" HEAD >/dev/null || fail "no merge base between '$base' and HEAD (shallow clone?)."
+
+diff=$(git diff --unified=0 --no-color --no-ext-diff "$base...HEAD") || fail "git diff failed."
+commits=$(git rev-list "$base..HEAD") || fail "git rev-list failed."
+
 hits=0
 
 # Added lines as "file<TAB>line<TAB>text".
-added=$(git diff --unified=0 --no-color --no-ext-diff "$base...HEAD" | awk '
+added=$(printf '%s\n' "$diff" | awk '
   /^\+\+\+ /   { file = substr($0, 7); next }
   /^@@ /       { split($3, a, ","); line = substr(a[1], 2) + 0; next }
   /^\+/        { printf "%s\t%d\t%s\n", file, line, substr($0, 2); line++ }
@@ -41,7 +63,7 @@ added=$(git diff --unified=0 --no-color --no-ext-diff "$base...HEAD" | awk '
 
 while IFS=$'\t' read -r file line text; do
   [ -n "$file" ] || continue
-  if printf '%s\n' "$text" | grep -qiEf "$patterns"; then
+  if match "$text"; then
     echo "::error file=$file,line=$line::Site-specific value added (pattern match). Use a \${VAR} or a placeholder instead."
     hits=$((hits + 1))
   fi
@@ -50,11 +72,11 @@ done <<< "$added"
 # Commit messages of the PR.
 while read -r sha; do
   [ -n "$sha" ] || continue
-  if git log -1 --format=%B "$sha" | grep -qiEf "$patterns"; then
+  if match "$(git log -1 --format=%B "$sha")"; then
     echo "::error::Commit ${sha:0:7}: its message contains a site-specific value (pattern match)."
     hits=$((hits + 1))
   fi
-done < <(git rev-list "$base..HEAD")
+done <<< "$commits"
 
 if [ "$hits" -gt 0 ]; then
   echo "$hits site-specific value(s) found. The repo is public: see README, 'Per-host settings'."
