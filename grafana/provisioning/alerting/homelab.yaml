@@ -306,7 +306,12 @@ groups:
               refId: A
               instant: true
               range: false
-              expr: sum by (instance) (increase(doco_cd_polls_total[15m])) and on (instance) (up{job="doco-cd"} == 1)
+              # doco_cd_polls_total appears only after the first completed poll, so a
+              # Doco-CD stuck since startup counts as 0 (doco_cd_info is set at startup).
+              expr: >-
+                (sum by (instance) (increase(doco_cd_polls_total[15m]))
+                or on (instance) (0 * max by (instance) (doco_cd_info)))
+                and on (instance) (up{job="doco-cd"} == 1)
           - refId: C
             datasourceUid: __expr__
             model:
