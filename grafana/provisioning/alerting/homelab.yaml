@@ -89,6 +89,35 @@ groups:
               expression: A
               conditions: [{evaluator: {type: gt, params: [80]}}]
 
+      - uid: nas-apps-pool-filling
+        title: NAS pool apps filling
+        condition: C
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'NAS pool apps is {{ humanize $values.A.Value }}% full'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                100 * sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"})
+                / (sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"})
+                + scalar(node_filesystem_avail_bytes{instance="nas",mountpoint="/mnt/apps"}))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [80]}}]
+
       - uid: drive-health
         title: Drive health
         condition: C
