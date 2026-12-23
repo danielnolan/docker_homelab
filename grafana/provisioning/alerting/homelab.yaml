@@ -259,6 +259,67 @@ groups:
               expression: A
               conditions: [{evaluator: {type: lt, params: [1]}}]
 
+      # Doco-CD polls the repo once a minute. A Doco-CD that answers scrapes but can't
+      # reach GitHub (or has stopped polling) deploys nothing and says nothing, since its
+      # own Discord messages only cover deploys. A few failed polls are normal blips;
+      # 5 in 15 minutes is an outage. A box that's off raises "Metrics stopped" instead.
+      - uid: doco-cd-poll-errors
+        title: Doco-CD polls failing
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'Doco-CD on {{ $labels.instance }} failed {{ $values.A.Value }} repo polls in 15 minutes: merges to main are not deploying'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: sum by (instance) (increase(doco_cd_poll_errors_total[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [4]}}]
+
+      - uid: doco-cd-not-polling
+        title: Doco-CD not polling
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'Doco-CD on {{ $labels.instance }} has not polled the repo in 15 minutes: merges to main are not deploying'
+        data:
+          - refId: A
+            datasourceUid: bf5qhrxzmk6ioe
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              instant: true
+              range: false
+              # doco_cd_polls_total appears only after the first completed poll, so a
+              # Doco-CD stuck since startup counts as 0 (doco_cd_info is set at startup).
+              expr: >-
+                (sum by (instance) (increase(doco_cd_polls_total[15m]))
+                or on (instance) (0 * max by (instance) (doco_cd_info)))
+                and on (instance) (up{job="doco-cd"} == 1)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+
       # Containers, from cAdvisor on every box. A stopped container's series ends
       # (vmagent marks it stale), so "down" = seen in the last hour, not now. Only on
       # boxes whose cAdvisor answers, so a box that's off raises "Metrics stopped"
