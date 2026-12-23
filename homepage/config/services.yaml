@@ -115,6 +115,13 @@
                 type: percent
                 options:
                   maximumFractionDigits: 0
+            - label: Pool apps
+              query: >-
+                100 * sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"}) / (sum(node_filesystem_size_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"} - node_filesystem_avail_bytes{instance="nas",fstype="zfs",device=~"apps(/.*)?"}) + scalar(node_filesystem_avail_bytes{instance="nas",mountpoint="/mnt/apps"}))
+              format:
+                type: percent
+                options:
+                  maximumFractionDigits: 0
             - label: Disk temp
               query: >-
                 max(smartctl_device_temperature{instance="nas",temperature_type="current"}) * 9/5 + 32
