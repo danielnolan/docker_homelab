@@ -7,6 +7,8 @@ services:
   heartbeat:
     container_name: heartbeat
     image: curlimages/curl:8.24.0
+    # The shell ignores SIGTERM as PID 1, so without this every stop took 10 s and ended in a kill.
+    init: true
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |

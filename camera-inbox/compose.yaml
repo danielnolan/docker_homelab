@@ -87,6 +87,8 @@ services:
   forward:
     container_name: camera-inbox-forward
     image: rclone/rclone:1.76.1
+    # The shell ignores SIGTERM as PID 1, so without this every stop took 10 s and ended in a kill.
+    init: true
     restart: unless-stopped
     user: "1000:1000"
     entrypoint: ["/bin/sh", "/forward.sh"]
