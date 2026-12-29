@@ -8,9 +8,10 @@
 # The queue holds hard links to the files in keep/, so it takes no extra space.
 # Everything the hub sends is forwarded; nothing is filtered here.
 #
-# The bucket: private, with server-side encryption on and a lifecycle rule that deletes
-# old files. The clips aren't encrypted before upload, on purpose: they can be opened
-# from B2's website when there is no computer left at home.
+# Clips and their names are encrypted before upload (rclone crypt). To watch one, use
+# rclone on any computer with B2_CRYPT_PASSWORD and a key that can read the bucket, so
+# keep both somewhere that survives losing everything at home. The bucket: private, with
+# a lifecycle rule that deletes old files.
 #
 # Data: ~/camera-inbox, owned by 1000:1000. Not under ~/docker, which hosts back up: the
 # clips are sent offsite already.
@@ -24,6 +25,7 @@
 #   FTP_USERNAME / FTP_PASSWORD  login for the hub (upload only)
 #   B2_KEY_ID / B2_APP_KEY       key for that bucket alone with only listBuckets and
 #                                writeFiles, so it can't read or delete anything
+#   B2_CRYPT_PASSWORD            encrypts the clips; without it they are unreadable
 services:
   ftp:
     container_name: camera-inbox-ftp
@@ -81,6 +83,7 @@ services:
     secrets:
       - B2_KEY_ID
       - B2_APP_KEY
+      - B2_CRYPT_PASSWORD
     volumes:
       - ${USERDIR:-$HOME}/camera-inbox:/data
       - ./forward.sh:/forward.sh:ro
@@ -104,3 +107,5 @@ secrets:
     environment: B2_KEY_ID
   B2_APP_KEY:
     environment: B2_APP_KEY
+  B2_CRYPT_PASSWORD:
+    environment: B2_CRYPT_PASSWORD

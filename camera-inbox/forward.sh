@@ -12,6 +12,12 @@ RCLONE_CONFIG_B2_ACCOUNT=$(cat /run/secrets/B2_KEY_ID) || exit 1
 RCLONE_CONFIG_B2_KEY=$(cat /run/secrets/B2_APP_KEY) || exit 1
 export RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
 
+# Encrypts contents and names on the way to the bucket.
+export RCLONE_CONFIG_CLIPS_TYPE=crypt
+export RCLONE_CONFIG_CLIPS_REMOTE="b2:$B2_BUCKET"
+RCLONE_CONFIG_CLIPS_PASSWORD=$(rclone obscure - < /run/secrets/B2_CRYPT_PASSWORD) || exit 1
+export RCLONE_CONFIG_CLIPS_PASSWORD
+
 # rclone removes each file from the queue once it has arrived and leaves it there if
 # not, so the next round retries it. --no-check-dest: every file is new, and the key
 # can't list the bucket. Runs beside the loop below, so a slow upload never holds up
@@ -19,7 +25,7 @@ export RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
 send() {
   while :; do
     if [ -n "$(find queue -type f | head -n 1)" ]; then
-      if ! rclone move queue "b2:$B2_BUCKET" --config /dev/null --no-check-dest \
+      if ! rclone move queue clips: --config /dev/null --no-check-dest \
         --retries 1 --contimeout 10s --timeout 60s --stats 0 -v; then
         echo "B2 upload failed, next try in 30 s"
         sleep 30
