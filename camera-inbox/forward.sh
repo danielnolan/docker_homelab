@@ -57,11 +57,20 @@ someone_home() {
   return 1
 }
 
+# Hub file names look like "Front Door Camera_05_<hub>_<time>.jpg". The rename at the end
+# means Home Assistant never sees a half-written picture.
+share_still() {
+  [ -w /stills ] || return 0
+  cam=$(basename "$1" .jpg | sed 's/_[0-9][0-9]_.*//' | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9\n' '_')
+  cp "$1" /stills/.new && mv -f /stills/.new "/stills/$cam.jpg"
+}
+
 n=0
 while :; do
   # Uploads still arriving are named .sftpgo-upload.*
   find inbox -type f ! -name '.sftpgo-upload.*' | while IFS= read -r f; do
     p=${f#inbox/}
+    case $f in *.jpg) share_still "$f" ;; esac
     if someone_home; then
       mkdir -p "$(dirname "home/$p")" && mv -f "$f" "home/$p" &&
         echo "received $p (mode: $mode, kept local)"
