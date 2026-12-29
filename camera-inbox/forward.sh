@@ -18,6 +18,14 @@ export RCLONE_CONFIG_CLIPS_REMOTE="b2:$B2_BUCKET"
 RCLONE_CONFIG_CLIPS_PASSWORD=$(rclone obscure - < /run/secrets/B2_CRYPT_PASSWORD) || exit 1
 export RCLONE_CONFIG_CLIPS_PASSWORD
 
+# Home Assistant's API, read with rclone too: its web requests can carry the token
+# without showing it in the host's process list, as an argument to wget would.
+export RCLONE_CONFIG_HA_TYPE=http
+export RCLONE_CONFIG_HA_URL="$HA_URL/api/states/"
+export RCLONE_CONFIG_HA_NO_HEAD=true
+RCLONE_CONFIG_HA_HEADERS="Authorization,Bearer $(cat /run/secrets/HA_TOKEN)"
+export RCLONE_CONFIG_HA_HEADERS
+
 # rclone removes each file from the queue once it has arrived and leaves it there if
 # not, so the next round retries it. --no-check-dest: every file is new, and the key
 # can't list the bucket. Runs beside the loop below, so a slow upload never holds up
@@ -40,8 +48,8 @@ send &
 # no answer in 3 s, bad token, unknown state) counts as away, so the clip is sent.
 someone_home() {
   [ -n "$MODE_ENTITY" ] || return 1
-  mode=$(wget -q -T 3 -O - --header "Authorization: Bearer $(cat /run/secrets/HA_TOKEN)" \
-    "$HA_URL/api/states/$MODE_ENTITY" 2>/dev/null |
+  mode=$(rclone cat "ha:$MODE_ENTITY" --config /dev/null --retries 1 --low-level-retries 1 \
+    --contimeout 3s --timeout 3s |
     sed -n 's/.*"state": *"\([^"]*\)".*/\1/p')
   case " $HOME_STATES " in
     *" ${mode:-unknown} "*) return 0 ;;

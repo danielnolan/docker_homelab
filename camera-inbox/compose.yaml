@@ -25,8 +25,8 @@
 #   B2_BUCKET         bucket, or bucket/folder.
 #   KEEP_DAYS         optional, default 14.
 #   HOME_KEEP_DAYS    optional, default 1.
-#   HA_URL            Home Assistant from inside the container; default is port 8123
-#                     on this host.
+#   HA_URL            Home Assistant from inside the container, as http://host:port,
+#                     default is port 8123 on this host.
 #   MODE_ENTITY       entity with the hub's mode. Empty: everything goes to B2.
 #   HOME_STATES       optional, default "home disarm".
 # Secrets, from 1Password (Doco-CD external_secrets):
