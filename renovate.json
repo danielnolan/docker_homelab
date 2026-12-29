@@ -2,12 +2,15 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
     "Every image in */compose.yaml is pinned to a full version, so Renovate sees every update.",
-    "Patch updates merge on their own once the release is 3 days old. Minor updates arrive as one",
-    "grouped PR a week, to merge by hand. Major updates wait on the 'Image updates' issue: tick one",
-    "there to open its PR. Merging deploys it (each host's Doco-CD polls main)."
+    "Each update gets its own PR as soon as it is released, so any one can be merged, skipped or",
+    "reverted alone. Patch updates merge on their own once the release is 3 days old (merge sooner",
+    "by hand if urgent). Minor updates are merged by hand. Major updates wait on the 'Image updates'",
+    "issue: tick one there to open its PR. Merging deploys it (each host's Doco-CD polls main)."
   ],
   "extends": ["config:recommended"],
   "enabledManagers": ["docker-compose"],
+  "prHourlyLimit": 0,
+  "internalChecksFilter": "none",
   "dependencyDashboard": {
     "enabled": true,
     "title": "Image updates"
@@ -20,7 +23,10 @@
       "enabled": false
     },
     {
-      "description": ["Patch: merged by Renovate itself once the release is 3 days old and the PR checks pass."],
+      "description": [
+        "Patch: merged by Renovate itself once the release is 3 days old and the PR checks pass.",
+        "The PR opens right away (internalChecksFilter: none); only the automerge waits."
+      ],
       "matchUpdateTypes": ["patch"],
       "minimumReleaseAge": "3 days",
       "automerge": true,
@@ -28,10 +34,9 @@
       "platformAutomerge": false
     },
     {
-      "description": ["Minor: one grouped PR a week, merged by hand."],
-      "matchUpdateTypes": ["minor"],
-      "groupName": "minor image updates",
-      "schedule": ["before 6am on monday"]
+      "description": ["VictoriaMetrics and vmagent are released together: one PR for both."],
+      "matchPackageNames": ["victoriametrics/victoria-metrics", "victoriametrics/vmagent"],
+      "groupName": "victoriametrics"
     },
     {
       "description": ["Major: only after approval on the dashboard issue."],
