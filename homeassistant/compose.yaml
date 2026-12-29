@@ -2,6 +2,8 @@ services:
   homeassistant:
     container_name: homeassistant
     image: homeassistant/home-assistant:2026.12.4
+    # Time to write out the recorder database on stop; at the default 10 s Docker killed it.
+    stop_grace_period: 2m
     volumes:
       - ${USERDIR:-$HOME}/docker/homeassistant/config:/config
       - /var/run/dbus:/run/dbus:ro
@@ -28,6 +30,8 @@ services:
   voice-support:
     container_name: voice-support
     image: ghcr.io/ohf-voice/app-voice-support-standalone:0.4.0
+    # It ignores SIGTERM as PID 1, so without this every stop took 10 s and ended in a kill.
+    init: true
     ports:
       - "127.0.0.1:10900:10900"
     volumes:
