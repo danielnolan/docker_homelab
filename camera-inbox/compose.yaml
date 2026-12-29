@@ -12,11 +12,12 @@
 # old files. The clips aren't encrypted before upload, on purpose: they can be opened
 # from B2's website when there is no computer left at home.
 #
+# Data: ~/camera-inbox, owned by 1000:1000. Not under ~/docker, which hosts back up: the
+# clips are sent offsite already.
+#
 # Env (host file, not in git):
-#   CAMERA_INBOX_IP   this host's LAN address. Published on it only, and told to FTP
-#                     clients for data connections.
-#   CAMERA_INBOX_DIR  data folder, owned by 1000:1000. Keep it out of the folders this
-#                     host backs up: the clips are sent offsite already.
+#   CAMERA_INBOX_IP   this host's LAN address (default: localhost only). Published on it
+#                     alone, and told to FTP clients for data connections.
 #   B2_BUCKET         bucket, or bucket/folder.
 #   KEEP_DAYS         optional, default 14.
 # Secrets, from 1Password (Doco-CD external_secrets):
@@ -44,7 +45,7 @@ services:
       - TZ=${TZ}
       # A file appears under its real name only once it has fully arrived.
       - SFTPGO_COMMON__UPLOAD_MODE=1
-      - SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP=${CAMERA_INBOX_IP}
+      - SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP=${CAMERA_INBOX_IP:-127.0.0.1}
       - SFTPGO_FTPD__PASSIVE_PORT_RANGE__START=50000
       - SFTPGO_FTPD__PASSIVE_PORT_RANGE__END=50019
     # Not read_only: Compose refuses to write an environment-sourced secret into a
@@ -53,10 +54,10 @@ services:
       - FTP_USERNAME
       - FTP_PASSWORD
     volumes:
-      - ${CAMERA_INBOX_DIR}:/data
+      - ${USERDIR:-$HOME}/camera-inbox:/data
     ports:
-      - ${CAMERA_INBOX_IP}:21:2121
-      - ${CAMERA_INBOX_IP}:50000-50019:50000-50019
+      - ${CAMERA_INBOX_IP:-127.0.0.1}:21:2121
+      - ${CAMERA_INBOX_IP:-127.0.0.1}:50000-50019:50000-50019
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "2121"]
       interval: 1m
@@ -81,7 +82,7 @@ services:
       - B2_KEY_ID
       - B2_APP_KEY
     volumes:
-      - ${CAMERA_INBOX_DIR}:/data
+      - ${USERDIR:-$HOME}/camera-inbox:/data
       - ./forward.sh:/forward.sh:ro
     # Unhealthy when an upload has waited over 30 min for B2.
     healthcheck:
