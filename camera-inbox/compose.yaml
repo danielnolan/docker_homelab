@@ -1,0 +1,105 @@
+# Camera inbox: an FTP server the camera hub uploads event stills and clips to, and a
+# forwarder that copies each upload to a Backblaze B2 bucket within seconds, so there
+# is a copy if someone walks off with the hub (or this host).
+#
+#   hub --FTP--> inbox/ --> keep/    everything, for KEEP_DAYS
+#                      \--> queue/   sent to B2, then removed
+#
+# The queue holds hard links to the files in keep/, so it takes no extra space.
+# Everything the hub sends is forwarded; nothing is filtered here.
+#
+# The bucket: private, with server-side encryption on and a lifecycle rule that deletes
+# old files. The clips aren't encrypted before upload, on purpose: they can be opened
+# from B2's website when there is no computer left at home.
+#
+# Env (host file, not in git):
+#   CAMERA_INBOX_IP   this host's LAN address. Published on it only, and told to FTP
+#                     clients for data connections.
+#   CAMERA_INBOX_DIR  data folder, owned by 1000:1000. Keep it out of the folders this
+#                     host backs up: the clips are sent offsite already.
+#   B2_BUCKET         bucket, or bucket/folder.
+#   KEEP_DAYS         optional, default 14.
+# Secrets, from 1Password (Doco-CD external_secrets):
+#   FTP_USERNAME / FTP_PASSWORD  login for the hub (upload only)
+#   B2_KEY_ID / B2_APP_KEY       key for that bucket alone with only listBuckets and
+#                                writeFiles, so it can't read or delete anything
+services:
+  ftp:
+    container_name: camera-inbox-ftp
+    image: drakkan/sftpgo:v2.8.0-alpine
+    restart: unless-stopped
+    user: "1000:1000"
+    # Portable mode: one user, one folder, no database and no admin page.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /data/inbox || exit 1
+        exec sftpgo portable --directory /data/inbox \
+          --username "$$(cat /run/secrets/FTP_USERNAME)" \
+          --password-file /run/secrets/FTP_PASSWORD \
+          --permissions list,upload,overwrite,create_dirs \
+          --ftpd-port 2121 --sftpd-port -1 \
+          --log-file-path /dev/stdout --log-level info
+    environment:
+      - TZ=${TZ}
+      # A file appears under its real name only once it has fully arrived.
+      - SFTPGO_COMMON__UPLOAD_MODE=1
+      - SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP=${CAMERA_INBOX_IP}
+      - SFTPGO_FTPD__PASSIVE_PORT_RANGE__START=50000
+      - SFTPGO_FTPD__PASSIVE_PORT_RANGE__END=50019
+    # Not read_only: Compose refuses to write an environment-sourced secret into a
+    # read-only container. The rest of the hardening stays.
+    secrets:
+      - FTP_USERNAME
+      - FTP_PASSWORD
+    volumes:
+      - ${CAMERA_INBOX_DIR}:/data
+    ports:
+      - ${CAMERA_INBOX_IP}:21:2121
+      - ${CAMERA_INBOX_IP}:50000-50019:50000-50019
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "2121"]
+      interval: 1m
+      timeout: 5s
+      start_period: 15s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  forward:
+    container_name: camera-inbox-forward
+    image: rclone/rclone:1.76.1
+    restart: unless-stopped
+    user: "1000:1000"
+    entrypoint: ["/bin/sh", "/forward.sh"]
+    environment:
+      - TZ=${TZ}
+      - B2_BUCKET=${B2_BUCKET}
+      - KEEP_DAYS=${KEEP_DAYS:-14}
+    secrets:
+      - B2_KEY_ID
+      - B2_APP_KEY
+    volumes:
+      - ${CAMERA_INBOX_DIR}:/data
+      - ./forward.sh:/forward.sh:ro
+    # Unhealthy when an upload has waited over 30 min for B2.
+    healthcheck:
+      test: ["CMD-SHELL", "test -z \"$$(find /data/queue -type f -cmin +30 | head -n 1)\""]
+      interval: 5m
+      timeout: 10s
+      start_period: 1m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  FTP_USERNAME:
+    environment: FTP_USERNAME
+  FTP_PASSWORD:
+    environment: FTP_PASSWORD
+  B2_KEY_ID:
+    environment: B2_KEY_ID
+  B2_APP_KEY:
+    environment: B2_APP_KEY
