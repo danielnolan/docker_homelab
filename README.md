@@ -14,7 +14,7 @@ and secrets live outside git.
 The stacks are split across two Docker hosts by role:
 
 - **Home automation host** (Doco-CD target `home-automation`): Home Assistant, Z-Wave JS,
-  Matter, Music Assistant, Mosquitto.
+  Matter, Music Assistant, Mosquitto, the camera inbox (FTP uploads, copied to B2).
 - **Management host** (target `management`): 1Password Connect, Grafana, VictoriaMetrics,
   vmagent, VictoriaLogs, Uptime Kuma, Homepage.
 

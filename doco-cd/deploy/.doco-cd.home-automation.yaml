@@ -27,6 +27,18 @@ env_files:
   - /config/env/host.env
   - /config/env/backrest.env
 ---
+name: camera-inbox
+working_dir: camera-inbox
+env_files:
+  - /config/env/host.env
+  - /config/env/camera-inbox.env
+external_secrets:
+  FTP_USERNAME: op://${OP_VAULT}/camera-inbox/FTP_USERNAME
+  FTP_PASSWORD: op://${OP_VAULT}/camera-inbox/FTP_PASSWORD
+  B2_KEY_ID: op://${OP_VAULT}/camera-inbox/B2_KEY_ID
+  B2_APP_KEY: op://${OP_VAULT}/camera-inbox/B2_APP_KEY
+  B2_CRYPT_PASSWORD: op://${OP_VAULT}/camera-inbox/B2_CRYPT_PASSWORD
+---
 name: heartbeat
 working_dir: heartbeat
 env_files:
