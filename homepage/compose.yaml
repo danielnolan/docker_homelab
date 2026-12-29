@@ -53,7 +53,7 @@ services:
   # Read-only Docker API for Homepage: container list/inspect/stats only.
   socket-proxy:
     container_name: homepage-socket-proxy
-    image: lscr.io/linuxserver/socket-proxy:3.4.10-r0-ls110
+    image: lscr.io/linuxserver/socket-proxy:3.4.11-r0-ls111
     environment:
       - CONTAINERS=1
       - POST=0
