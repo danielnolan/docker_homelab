@@ -1,7 +1,7 @@
 services:
   victoriametrics:
     container_name: victoriametrics
-    image: victoriametrics/victoria-metrics:v1.158.0
+    image: victoriametrics/victoria-metrics:v1.159.0
     volumes:
       - ${USERDIR:-$HOME}/docker/victoriametrics/data:/victoria-metrics-data
     # From 1Password (Doco-CD external_secrets), as a file in /run/secrets. Read at startup.
