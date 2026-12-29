@@ -3,14 +3,16 @@
   "description": [
     "Every image in */compose.yaml is pinned to a full version, so Renovate sees every update.",
     "Each update gets its own PR as soon as it is released, so any one can be merged, skipped or",
-    "reverted alone. Patch updates merge on their own once the release is 3 days old (merge sooner",
-    "by hand if urgent). Minor updates are merged by hand. Major updates wait on the 'Image updates'",
-    "issue: tick one there to open its PR. Merging deploys it (each host's Doco-CD polls main)."
+    "reverted alone. Patch updates merge on their own at night once the release is 3 days old, except",
+    "for the services listed below, which are always merged by hand. Minor updates are merged by",
+    "hand. Major updates wait on the 'Image updates' issue: tick one there to open its PR. Merging",
+    "deploys it right away, at any hour (each host's Doco-CD polls main)."
   ],
   "extends": ["config:recommended"],
   "enabledManagers": ["docker-compose"],
   "prHourlyLimit": 0,
   "internalChecksFilter": "none",
+  "automergeSchedule": ["* 6-9 * * *"],
   "dependencyDashboard": {
     "enabled": true,
     "title": "Image updates"
@@ -25,13 +27,33 @@
     {
       "description": [
         "Patch: merged by Renovate itself once the release is 3 days old and the PR checks pass.",
-        "The PR opens right away (internalChecksFilter: none); only the automerge waits."
+        "The PR opens right away (internalChecksFilter: none); only the automerge waits.",
+        "automergeSchedule is in UTC: 06:00-09:59, night in the Americas."
       ],
       "matchUpdateTypes": ["patch"],
       "minimumReleaseAge": "3 days",
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": false
+    },
+    {
+      "description": [
+        "Never automerged, patches included: a restart takes home automation offline, cuts the",
+        "network path or deploys, or interrupts a running backup. Must stay after the patch rule."
+      ],
+      "matchPackageNames": [
+        "homeassistant/home-assistant",
+        "zwavejs/zwave-js-ui",
+        "eclipse-mosquitto",
+        "ghcr.io/matter-js/matterjs-server",
+        "traefik",
+        "lscr.io/linuxserver/socket-proxy",
+        "ghcr.io/kimdre/doco-cd",
+        "1password/connect-api",
+        "1password/connect-sync",
+        "garethgeorge/backrest"
+      ],
+      "automerge": false
     },
     {
       "description": ["VictoriaMetrics and vmagent are released together: one PR for both."],
