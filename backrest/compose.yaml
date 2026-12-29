@@ -43,6 +43,8 @@ services:
     profiles: ["sqlite-backup"]
     container_name: sqlite-backup
     image: keinos/sqlite3:3.55.0
+    # The shell ignores SIGTERM as PID 1, so without this every stop took 10 s and ended in a kill.
+    init: true
     # Owner of the app data under ~/docker; .backup needs to write the -shm file.
     user: "1000:1000"
     restart: unless-stopped
