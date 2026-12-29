@@ -38,6 +38,7 @@ external_secrets:
   B2_KEY_ID: op://${OP_VAULT}/camera-inbox/B2_KEY_ID
   B2_APP_KEY: op://${OP_VAULT}/camera-inbox/B2_APP_KEY
   B2_CRYPT_PASSWORD: op://${OP_VAULT}/camera-inbox/B2_CRYPT_PASSWORD
+  HA_TOKEN: op://${OP_VAULT}/camera-inbox/HA_TOKEN
 ---
 name: heartbeat
 working_dir: heartbeat

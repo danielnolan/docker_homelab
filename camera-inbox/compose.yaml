@@ -2,11 +2,14 @@
 # forwarder that copies each upload to a Backblaze B2 bucket within seconds, so there
 # is a copy if someone walks off with the hub (or this host).
 #
-#   hub --FTP--> inbox/ --> keep/    everything, for KEEP_DAYS
-#                      \--> queue/   sent to B2, then removed
+#   hub --FTP--> inbox/ --> keep/    away: for KEEP_DAYS
+#                      |--> queue/   away: sent to B2, then removed
+#                      \--> home/    someone home: for HOME_KEEP_DAYS, never sent
 #
 # The queue holds hard links to the files in keep/, so it takes no extra space.
-# Everything the hub sends is forwarded; nothing is filtered here.
+# Each upload is sorted as it lands, by the state of MODE_ENTITY in Home Assistant.
+# Only a clear answer that someone is home (a state in HOME_STATES) keeps it local:
+# if HA is down, slow or doesn't know, the upload goes to B2.
 #
 # Clips and their names are encrypted before upload (rclone crypt). To watch one, use
 # rclone on any computer with B2_CRYPT_PASSWORD and a key that can read the bucket, so
@@ -21,11 +24,18 @@
 #                     alone, and told to FTP clients for data connections.
 #   B2_BUCKET         bucket, or bucket/folder.
 #   KEEP_DAYS         optional, default 14.
+#   HOME_KEEP_DAYS    optional, default 1.
+#   HA_URL            Home Assistant from inside the container, as http://host:port,
+#                     default is port 8123 on this host.
+#   MODE_ENTITY       entity with the hub's mode. Empty: everything goes to B2.
+#   HOME_STATES       optional, default "home disarm".
 # Secrets, from 1Password (Doco-CD external_secrets):
 #   FTP_USERNAME / FTP_PASSWORD  login for the hub (upload only)
 #   B2_KEY_ID / B2_APP_KEY       key for that bucket alone with only listBuckets and
 #                                writeFiles, so it can't read or delete anything
 #   B2_CRYPT_PASSWORD            encrypts the clips; without it they are unreadable
+#   HA_TOKEN                     long-lived token of a Home Assistant user that is not
+#                                an administrator
 services:
   ftp:
     container_name: camera-inbox-ftp
@@ -80,10 +90,17 @@ services:
       - TZ=${TZ}
       - B2_BUCKET=${B2_BUCKET}
       - KEEP_DAYS=${KEEP_DAYS:-14}
+      - HOME_KEEP_DAYS=${HOME_KEEP_DAYS:-1}
+      - HA_URL=${HA_URL:-http://host.docker.internal:8123}
+      - MODE_ENTITY=${MODE_ENTITY:-}
+      - HOME_STATES=${HOME_STATES:-home disarm}
+    extra_hosts:
+      - host.docker.internal:host-gateway
     secrets:
       - B2_KEY_ID
       - B2_APP_KEY
       - B2_CRYPT_PASSWORD
+      - HA_TOKEN
     volumes:
       - ${USERDIR:-$HOME}/camera-inbox:/data
       - ./forward.sh:/forward.sh:ro
@@ -109,3 +126,5 @@ secrets:
     environment: B2_APP_KEY
   B2_CRYPT_PASSWORD:
     environment: B2_CRYPT_PASSWORD
+  HA_TOKEN:
+    environment: HA_TOKEN
