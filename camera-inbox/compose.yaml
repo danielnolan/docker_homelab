@@ -11,6 +11,9 @@
 # Only a clear answer that someone is home (a state in HOME_STATES) keeps it local:
 # if HA is down, slow or doesn't know, the upload goes to B2.
 #
+# The newest still of each camera is also copied to STILLS_DIR as <camera>.jpg (e.g.
+# front_door_camera.jpg), in either mode, for Home Assistant's Folder Watcher to pick up.
+#
 # Clips and their names are encrypted before upload (rclone crypt). To watch one, use
 # rclone on any computer with B2_CRYPT_PASSWORD and a key that can read the bucket, so
 # keep both somewhere that survives losing everything at home. The bucket: private, with
@@ -29,6 +32,7 @@
 #                     default is port 8123 on this host.
 #   MODE_ENTITY       entity with the hub's mode. Empty: everything goes to B2.
 #   HOME_STATES       optional, default "home disarm".
+#   STILLS_DIR        optional, a folder owned by 1000:1000 that Home Assistant can read.
 # Secrets, from 1Password (Doco-CD external_secrets):
 #   FTP_USERNAME / FTP_PASSWORD  login for the hub (upload only)
 #   B2_KEY_ID / B2_APP_KEY       key for that bucket alone with only listBuckets and
@@ -103,6 +107,7 @@ services:
       - HA_TOKEN
     volumes:
       - ${USERDIR:-$HOME}/camera-inbox:/data
+      - ${STILLS_DIR:-${USERDIR:-$HOME}/camera-inbox/stills}:/stills
       - ./forward.sh:/forward.sh:ro
     # Unhealthy when an upload has waited over 30 min for B2.
     healthcheck:
